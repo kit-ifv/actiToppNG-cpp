@@ -1,0 +1,8 @@
+//
+// Created by fi7528 on 16.10.2026.
+//
+
+#ifndef FASTCHOICEMODEL_GUMBEL_H
+#define FASTCHOICEMODEL_GUMBEL_H
+
+#endif //FASTCHOICEMODEL_GUMBEL_H
