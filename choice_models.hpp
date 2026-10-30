@@ -11,6 +11,7 @@
 #include <immintrin.h>
 #include <stdexcept>
 
+#include "include/fastchoice/selection/logit.hpp"
 
 
 template<class M, class Context>
@@ -55,7 +56,25 @@ public:
             );
     }
 };
+template<typename T>
+concept CategoricalContext = requires(const T& context) {
+    { context.data() } -> std::convertible_to<const std::uint32_t*>;
+    { context.size() } -> std::convertible_to<std::size_t>;
+};
 
+
+template<CategoricalContext Context, std::size_t N>
+class CategoricalUtilityModel {
+public:
+    static constexpr std::size_t alternative_count = N;
+
+    void utilities(
+        const Context& context,
+        std::size_t from,
+        std::size_t to,
+        double* out
+    ) const;
+};
 // Different function for every alternative
 template<class Context, class... Functions>
 class HeterogeneousUtilityModel {
@@ -107,24 +126,6 @@ struct MaximumUtility {
     }
 };
 
-struct MultinomialLogit {
-    template<typename RNG>
-    size_t select(std::span<const double> u, RNG &rng) const {
-        const double max = *std::ranges::max_element(u);
-
-        std::vector<double> weights;
-        weights.reserve(u.size());
-
-        for (double utility: u)
-            weights.push_back(std::exp(utility - max));
-
-        std::discrete_distribution<size_t> distribution(
-            weights.begin(), weights.end()
-        );
-
-        return distribution(rng);
-    }
-};
 
 struct Person {
     double income;
@@ -222,7 +223,8 @@ void SimdUtilityModel<Context, Extractor, N, Parameters>::utilities(const Contex
     alignas(32) double feat[F];
     ex_.features(c, feat);                           // extraction: once
 
-#if defined(__AVX2__)
+#if (defined(__AVX2__) && defined(__FMA__)) || \
+(defined(_MSC_VER) && defined(__AVX2__))
     alignas(32) double full[V];
     __m256d acc[G];
     for (std::size_t g = 0; g < G; ++g) acc[g] = _mm256_setzero_pd();
