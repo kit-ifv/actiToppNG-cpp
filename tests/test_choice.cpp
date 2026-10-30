@@ -10,7 +10,7 @@ static_assert(UtilityModel<TestUtilities, Person>);
 static_assert(SelectionStrategy<Logit, std::mt19937>);
 
 int main() {
-    ChoiceModel<Person, TestUtilities, Logit> model(
+    ChoiceModel<TestUtilities, Logit> model(
         TestUtilities{},
         Logit{}
     );
@@ -21,13 +21,17 @@ int main() {
     std::array<std::size_t, 3> counts{};
 
     for (int i = 0; i < 10'000; ++i) {
-        auto selected = model.select(person, rng);
+        auto selected = model.select(rng, person);
 
-        assert(selected < 3);
+        if (selected >= 3)
+            throw std::runtime_error("Invalid selection");
+
         ++counts[selected];
 
-        auto subset = model.select(person, 1, 3, rng);
-        assert(subset >= 1 && subset < 3);
+        auto subset = model.select(rng, 1, 3, person);
+
+        if (subset < 1 || subset >= 3)
+            throw std::runtime_error("Invalid subset selection");
     }
 
     std::cout << "Choice counts: "

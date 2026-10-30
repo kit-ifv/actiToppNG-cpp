@@ -26,10 +26,10 @@ struct TestUtilities {
     static constexpr std::size_t alternative_count = 3;
 
     void utilities(
-        const Person& p,
         std::size_t from,
         std::size_t to,
-        double* out
+        double* out,
+        const Person& p
     ) const {
         const std::array<double, 3> values{
             1.0 + 0.2 * p.income,

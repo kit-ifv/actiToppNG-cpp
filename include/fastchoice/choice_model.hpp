@@ -10,52 +10,84 @@
 #include "selection/selection_strategy.hpp"
 #include "utility/utility_model.hpp"
 
-template<class Context, class U, class S>
-requires UtilityModel<U, Context>
+template<class U, class S>
 class ChoiceModel {
-    [[no_unique_address]] U utility_model_;
-    [[no_unique_address]] S strategy_;
+    [[msvc::no_unique_address]] U utility_;
+    [[msvc::no_unique_address]] S strategy_;
 
 public:
-    static constexpr std::size_t alternative_count =
-        U::alternative_count;
+    ChoiceModel(U utility, S strategy)
+        : utility_(std::move(utility)),
+          strategy_(std::move(strategy)) {
+    }
+    template<class... Args>
+        requires UtilityModel<U, Args...>
+    [[nodiscard]] std::array<double, U::alternative_count>
+    utilities(const Args&... args) const {
+        constexpr auto N = U::alternative_count;
 
-    ChoiceModel(U utilities, S strategy)
-        : utility_model_(std::move(utilities)),
-          strategy_(std::move(strategy)) {}
+        std::array<double, N> buffer{};
+        utility_.utilities(0, N, buffer.data(), args...);
 
-    template<class RNG>
-    requires SelectionStrategy<S, RNG>
-    std::size_t select(
-        const Context& context,
-        RNG& rng
-    ) const {
-        return select(context, 0, alternative_count, rng);
+        return buffer;
     }
 
-    template<class RNG>
-    requires SelectionStrategy<S, RNG>
-    std::size_t select(
-        const Context& context,
+    // Calculate utilities for a subset.
+    // Valid results occupy indices [0, to - from).
+    template<class... Args>
+        requires UtilityModel<U, Args...>
+    [[nodiscard]] std::array<double, U::alternative_count>
+    utilities(
         std::size_t from,
         std::size_t to,
-        RNG& rng
+        const Args&... args
     ) const {
-        if (from >= to || to > alternative_count)
+        constexpr auto N = U::alternative_count;
+
+        if (from >= to || to > N)
             throw std::out_of_range("Invalid range");
 
-        std::array<double, alternative_count> buffer;
+        std::array<double, N> buffer{};
+        utility_.utilities(from, to, buffer.data(), args...);
 
-        utility_model_.utilities(
-            context, from, to, buffer.data()
-        );
-
-        auto u = std::span<const double>(
-            buffer.data(), to - from
-        );
-
-        return from + strategy_.select(u, rng);
+        return buffer;
     }
+    template<class RNG, class... Args>
+        requires UtilityModel<U, Args...> && SelectionStrategy<S, RNG>
+    std::size_t select(RNG &rng, const Args &... args) const {
+        constexpr auto N = U::alternative_count;
+        std::array<double, N> buffer;
+
+        utility_.utilities(0, N, buffer.data(), args...);
+
+        return strategy_.select(
+            std::span<const double>(buffer), rng
+        );
+    }
+
+    template<class RNG, class... Args>
+        requires UtilityModel<U, Args...> && SelectionStrategy<S, RNG>
+    std::size_t select(
+        RNG &rng,
+        std::size_t from,
+        std::size_t to,
+        const Args &... args
+    ) const {
+        constexpr auto N = U::alternative_count;
+
+        if (from >= to || to > N)
+            throw std::out_of_range("Invalid range");
+
+        std::array<double, N> buffer;
+
+        utility_.utilities(from, to, buffer.data(), args...);
+
+        return from + strategy_.select(
+                   std::span<const double>(buffer.data(), to - from),
+                   rng
+               );
+    }
+
 };
 
 #endif //FASTCHOICEMODEL_CHOICE_MODEL_HPP

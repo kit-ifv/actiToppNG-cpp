@@ -17,8 +17,7 @@ add_library(gumbel STATIC gumbel.c gumbel.h)
 # C++ header-only choice model library
 # ==========================================
 
-add_library(fastchoice INTERFACE
-        src_actitopp/enums.cpp)
+add_library(fastchoice INTERFACE)
 
 target_include_directories(fastchoice INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -82,5 +81,47 @@ if(MSVC)
         )
     endforeach()
 endif()
-add_executable(actitopp src_actitopp/week_routine.hpp
-        src_actitopp/week_routine.cpp)
+add_executable(actitopp
+        src_actitopp/week_routine.cpp
+        src_actitopp/enums.cpp
+        src_actitopp/working_days_utililty.hpp
+)
+
+target_include_directories(actitopp PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src_actitopp
+)
+
+target_link_libraries(actitopp PRIVATE fastchoice)
+
+# ==========================================
+# GoogleTest
+# ==========================================
+
+include(FetchContent)
+
+FetchContent_Declare(
+        googletest
+        URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
+)
+
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+
+add_executable(unit_tests
+        tests/test_working_days.cpp
+)
+
+target_link_libraries(unit_tests PRIVATE
+        fastchoice
+        GTest::gtest_main
+)
+
+target_include_directories(unit_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src_actitopp
+)
+
+include(GoogleTest)
+gtest_discover_tests(unit_tests)
+add_library(inspect src_actitopp/inspect.cpp)

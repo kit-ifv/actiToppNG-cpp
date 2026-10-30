@@ -5,16 +5,17 @@
 #ifndef FASTCHOICEMODEL_UTILITY_MODEL_HPP
 #define FASTCHOICEMODEL_UTILITY_MODEL_HPP
 #include <cstdio>
-template<class M, class Context>
+template<class M, class... Args>
 concept UtilityModel = requires(
     const M& model,
-    const Context& context,
     std::size_t from,
     std::size_t to,
-    double* out
+    double* out,
+    const Args&... args
 ) {
     { M::alternative_count } -> std::convertible_to<std::size_t>;
-    { model.utilities(context, from, to, out) } -> std::same_as<void>;
-};
 
+    { model.utilities(from, to, out, args...) }
+        -> std::same_as<void>;
+};
 #endif //FASTCHOICEMODEL_UTILITY_MODEL_HPP
