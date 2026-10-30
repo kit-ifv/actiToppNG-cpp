@@ -22,11 +22,11 @@ public:
     }
     template<class... Args>
         requires UtilityModel<U, Args...>
-    [[nodiscard]] std::array<double, U::alternative_count>
+    [[nodiscard]] std::array<float, U::alternative_count>
     utilities(const Args&... args) const {
         constexpr auto N = U::alternative_count;
 
-        std::array<double, N> buffer{};
+        std::array<float, N> buffer{};
         utility_.utilities(0, N, buffer.data(), args...);
 
         return buffer;
@@ -36,7 +36,7 @@ public:
     // Valid results occupy indices [0, to - from).
     template<class... Args>
         requires UtilityModel<U, Args...>
-    [[nodiscard]] std::array<double, U::alternative_count>
+    [[nodiscard]] std::array<float, U::alternative_count>
     utilities(
         std::size_t from,
         std::size_t to,
@@ -47,7 +47,7 @@ public:
         if (from >= to || to > N)
             throw std::out_of_range("Invalid range");
 
-        std::array<double, N> buffer{};
+        std::array<float, N> buffer{};
         utility_.utilities(from, to, buffer.data(), args...);
 
         return buffer;
@@ -56,12 +56,12 @@ public:
         requires UtilityModel<U, Args...> && SelectionStrategy<S, RNG>
     std::size_t select(RNG &rng, const Args &... args) const {
         constexpr auto N = U::alternative_count;
-        std::array<double, N> buffer;
+        std::array<float, N> buffer;
 
         utility_.utilities(0, N, buffer.data(), args...);
 
         return strategy_.select(
-            std::span<const double>(buffer), rng
+            std::span<const float>(buffer), rng
         );
     }
 
@@ -78,12 +78,12 @@ public:
         if (from >= to || to > N)
             throw std::out_of_range("Invalid range");
 
-        std::array<double, N> buffer;
+        std::array<float, N> buffer;
 
         utility_.utilities(from, to, buffer.data(), args...);
 
         return from + strategy_.select(
-                   std::span<const double>(buffer.data(), to - from),
+                   std::span<const float>(buffer.data(), to - from),
                    rng
                );
     }

@@ -6,8 +6,8 @@
 
 extern "C" __declspec(noinline)
 void inspect_working_days(
-    const double* weights,
-    double* __restrict out,
+    const float* weights,
+    float* __restrict out,
     const Person& person,
     const Household& household
 ) {

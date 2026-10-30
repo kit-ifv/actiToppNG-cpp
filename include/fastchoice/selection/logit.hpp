@@ -14,26 +14,26 @@ template<std::size_t N>
 struct MultinomialLogit {
     template<class RNG>
     [[nodiscard]] std::size_t select(
-        std::span<const double> utilities,
+        std::span<const float> utilities,
         RNG& rng
     ) const {
         if (utilities.empty() || utilities.size() > N)
             throw std::invalid_argument("Invalid utility count");
 
-        const double max = *std::max_element(
+        const float max = *std::max_element(
             utilities.begin(), utilities.end()
         );
 
-        std::array<double, N> weights;
-        double sum = 0.0;
+        std::array<float, N> weights;
+        float sum = 0.0;
 
         for (std::size_t i = 0; i < utilities.size(); ++i) {
             weights[i] = std::exp(utilities[i] - max);
             sum += weights[i];
         }
 
-        double threshold =
-            std::generate_canonical<double, 53>(rng) * sum;
+        float threshold =
+            std::generate_canonical<float, 53>(rng) * sum;
 
         for (std::size_t i = 0; i < utilities.size(); ++i) {
             threshold -= weights[i];

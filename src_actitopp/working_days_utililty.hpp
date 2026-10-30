@@ -16,12 +16,12 @@ struct WorkingDaysUtility {
     static constexpr std::size_t MALE_OFFSET = 20;
 
     // Supplied externally, already flattened and ordered.
-    const double* __restrict weights;
+    const float* __restrict weights;
 
     void utilities(
         const std::size_t from,
         const std::size_t to,
-        double* __restrict out,
+        float* __restrict out,
         const Person &person,
         const Household &household
     ) const {

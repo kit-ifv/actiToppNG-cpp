@@ -10,7 +10,7 @@ concept UtilityModel = requires(
     const M& model,
     std::size_t from,
     std::size_t to,
-    double* out,
+    float* out,
     const Args&... args
 ) {
     { M::alternative_count } -> std::convertible_to<std::size_t>;

@@ -230,7 +230,7 @@ struct Person {
         return p;
     }
 };
-inline constexpr std::array<double, 8 * 22> workingDayWeights = {
+inline constexpr std::array<float, 8 * 22> workingDayWeights = {
     0.0, -2.6967, -3.7312, -4.9095, -5.2542, -5.206, -5.7256, -18.3579, // Base
     0.0, 1.3924, 2.2435, 3.2366, 4.5024, 5.4192, 4.9968, 4.8243, // Fulltime
     0.0, 1.9951, 3.2298, 3.9843, 4.5377, 4.5107, 4.2828, 4.3736, // Parttime

@@ -9,7 +9,7 @@
 template<typename S, typename RNG>
 concept SelectionStrategy = requires(
     const S &strategy,
-    std::span<const double> utilities,
+    std::span<const float> utilities,
     RNG &rng
 )
 {
