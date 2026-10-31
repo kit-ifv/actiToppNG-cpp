@@ -85,6 +85,10 @@ add_executable(actitopp
         src_actitopp/week_routine.cpp
         src_actitopp/enums.cpp
         src_actitopp/working_days_utililty.hpp
+        src_actitopp/weekroutine/education_days_utility.hpp
+        src_actitopp/enums/AgeCategory.hpp
+        src_actitopp/weekroutine/leisure_days_utility.hpp
+        src_actitopp/OffsetBuilder.hpp
 )
 
 target_include_directories(actitopp PRIVATE

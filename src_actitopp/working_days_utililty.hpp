@@ -28,19 +28,19 @@ struct WorkingDaysUtility {
         constexpr std::size_t N = alternative_count;
 
         // Group-relative category indices; 0 means no matching category.
-        const auto employment = static_cast<std::size_t>(person.employment_category);
-        const auto age = static_cast<std::size_t>(person.age_category);
-        const auto area = static_cast<std::size_t>(household.area_category);
+        const auto employment_category = static_cast<std::size_t>(person.employment_category);
+        const auto age_category = static_cast<std::size_t>(person.age_category);
+        const auto area_category = static_cast<std::size_t>(household.area_category);
 
-        const std::size_t empRow = EMPLOYMENT_OFFSET + employment;
-        const std::size_t ageRow = AGE_OFFSET + age;
-        const std::size_t areaRow = AREA_OFFSET + area;
+        const std::size_t empRow = EMPLOYMENT_OFFSET + employment_category;
+        const std::size_t ageRow = AGE_OFFSET + age_category;
+        const std::size_t areaRow = AREA_OFFSET + area_category;
         const std::size_t childrenRow = CHILDREN_OFFSET + (household.numMinorsUpTo10 > 0);
         const std::size_t maleRow = MALE_OFFSET + (person.gender == Gender::MALE);
 
 
         for (std::size_t a = 0; a < 8; ++a) {
-            out[a - from] =
+            out[a] =
                   weights[a]
                 + weights[empRow * N + a]
                 + weights[ageRow * N + a]

@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <random>
 
+#include "enums/AgeCategory.hpp"
+
 enum class AreaType : std::int8_t {
     RURAL = 1, // TODO only conurb and rural are actually used
     PROVINCIAL = 2,
@@ -30,11 +32,6 @@ constexpr AreaType areaTypeFromCode(const int code) noexcept {
     }
 }
 
-enum class AreaCategory : std::uint8_t {
-    CONURBATION,
-    RURAL,
-    OTHER,
-};
 
 constexpr AreaCategory categorize(const AreaType area) noexcept {
     switch (area) {
@@ -63,10 +60,6 @@ constexpr Gender genderFromCode(const int code) noexcept {
     }
 }
 
-enum class GenderCategory : std::uint8_t {
-    MALE,
-    OTHER,
-};
 
 struct Household {
     std::uint8_t numMinorsUpTo10 = 0;
@@ -112,21 +105,7 @@ struct Household {
     }
 };
 
-enum class Employment : std::int8_t {
-    FULLTIME,
-    PARTTIME,
-    UNOCCUPIED,
-    STUDENT,
-    VOCATIONAL,
-    HOUSEKEEPER,
-    RETIRED,
-    UNKNOWN_21,
-    MARGINAL,
-    STUDENT_PRIMARY,
-    STUDENT_SECONDARY,
-    STUDENT_TERTIARY,
-    DEFINITELY_UNKNOWN,
-};
+
 
 [[nodiscard]]
 constexpr Employment employmentFromCode(const int code) noexcept {
@@ -147,26 +126,9 @@ constexpr Employment employmentFromCode(const int code) noexcept {
     }
 }
 
-// In all choice models these are the only group occurences
-enum class EmploymentCategory : std::uint8_t {
-    FULLTIME,
-    ANY_PARTTIME, // Parttime, Unknown 21 or marginal
-    NOT_EARNING, // Unoccupied or Housekeeper
-    VOCATIONAL,
-    RETIRED,
-    STUDENT, // Student with all STUDENT_* modifications.
-    OTHER,
-};
 
-enum class AgeCategory: std::uint8_t {
-    ageIn10to17,
-    ageIn18To25,
-    ageIn26To35,
-    ageIn36To50,
-    ageIn51to60,
-    ageIn61to70,
-    OTHER
-};
+
+
 
 struct Person {
     std::uint8_t age = 0;
@@ -249,10 +211,10 @@ inline constexpr std::array<float, 8 * 22> workingDayWeights = {
     0.0, 0.0963, 0.0951, 0.2233, 0.2128, 0.1144, -0.2214, -0.3178, // Conurbation
     0.0, 0.2612, -0.3103, -0.337, 0.1159, 0.2653, 0.5503, 0.5613, // Rural
     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, // OTHER
-    0.0, -0.2274, -0.2287, -0.5606, -0.5594, -0.4192, -0.7847, -0.7393, // Has Children
     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, // No children
-    0.0, 0.2584, 0.3238, 0.3756, 0.229, 0.3755, 0.6314, 0.0489, // Gender: Male
+    0.0, -0.2274, -0.2287, -0.5606, -0.5594, -0.4192, -0.7847, -0.7393, // Has Children
     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, //OTHER
+    0.0, 0.2584, 0.3238, 0.3756, 0.229, 0.3755, 0.6314, 0.0489, // Gender: Male
 };
 struct WeekRoutine {
     int amountOfWorkingDays = 0;

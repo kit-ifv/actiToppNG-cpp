@@ -3,16 +3,19 @@
 //
 
 #include "working_days_utililty.hpp"
+#include "weekroutine/education_days_utility.hpp"
+#include "weekroutine/leisure_days_utility.hpp"
 
 extern "C" __declspec(noinline)
 void inspect_working_days(
-    const float* weights,
+    const float* __restrict weights,
     float* __restrict out,
     const Person& person,
-    const Household& household
+    const Household& household,
+    const WeekRoutine &routine
 ) {
-    WorkingDaysUtility{weights}.utilities(
-        0, 8, out, person, household
+    LeisureDaysUtility{weights}.utilities(
+        0, 8, out, person, household, routine
     );
 }
 

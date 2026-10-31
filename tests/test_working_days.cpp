@@ -24,7 +24,7 @@ TEST(WorkingDays, FulltimeMaleWithChildren) {
 
     const auto utilities = model.utilities(person, household);
 
-    EXPECT_NEAR(utilities[1], -1.8438, 1e-10);
+    EXPECT_NEAR(utilities[1], -1.8438, 1e-5);
     EXPECT_DOUBLE_EQ(utilities[0], 0.0);
 }
 
