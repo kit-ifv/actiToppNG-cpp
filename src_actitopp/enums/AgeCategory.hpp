@@ -78,6 +78,12 @@ enum class AreaCategory : std::uint8_t {
     COUNT,
 };
 
+enum class CommuteDistanceCategory : std::uint8_t {
+    UNKNOWN = 0,     // Kotlin code -1 (negative / unknown, or 5 < d <= 50)
+    IN_0_TO_5KM = 1, // Kotlin code 1  (d <= 5.0)
+    OVER_50KM = 2,   // Kotlin code 2  (d > 50)
+};
+
 
 enum class Employment : std::int8_t {
     FULLTIME,

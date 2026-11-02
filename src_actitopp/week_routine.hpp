@@ -228,5 +228,16 @@ struct WeekRoutine {
 
     explicit WeekRoutine(const Person& person, const Household& household);
 };
+// Kotlin: person.maxCommute.let {
+//     if (it < 0) -1 else if (it <= 5.0) 1 else if (it > 50) 2 else -1 }
+inline CommuteDistanceCategory commuteDistanceCategory(const Person &person) {
+    const float maxCommute = std::max(
+            static_cast<float>(person.commutingDistanceWork),
+            static_cast<float>(person.commutingDistanceEducation));
 
+    if (maxCommute < 0.0f) return CommuteDistanceCategory::UNKNOWN;
+    if (maxCommute <= 5.0f) return CommuteDistanceCategory::IN_0_TO_5KM;
+    if (maxCommute > 50.0f) return CommuteDistanceCategory::OVER_50KM;
+    return CommuteDistanceCategory::UNKNOWN;
+}
 #endif //FASTCHOICEMODEL_WEEK_ROUTINE_HPP

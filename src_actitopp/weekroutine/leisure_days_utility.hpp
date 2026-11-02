@@ -11,8 +11,8 @@
 inline constexpr std::array<float, 21 * 8> leisureDayWeights = {
     0.0f, 0.7714f, 1.005f, 1.3068f, 1.3841f, 1.2402f, 1.0663f, 0.9369f, // base,
 
-    0.0f, -0.1966f, -0.0281f, -0.212f, -0.248f, -0.3081f, -0.4165f, -0.5151f, // employmentIsEarning, FULLTIME
-    0.0f, -0.1966f, -0.0281f, -0.212f, -0.248f, -0.3081f, -0.4165f, -0.5151f, // employmentIsEarning, PARTTIME
+    0.0f, -0.1966f, -0.0281f, -0.212f, -0.248f, -0.3081f, -0.4165f, -0.5151f, // employmentIsEarning, FULLTIME Shared parameters with parttime
+    0.0f, -0.1966f, -0.0281f, -0.212f, -0.248f, -0.3081f, -0.4165f, -0.5151f, // employmentIsEarning, PARTTIME Shared parameters with fulltime
     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // EmploymentCategory::NOT_EARNING
     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // EmploymentCategory::VOCATIONAL
     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // EmploymentCategory::RETIRED
@@ -33,46 +33,56 @@ inline constexpr std::array<float, 21 * 8> leisureDayWeights = {
     0.0f, -0.0057f, -0.0381f, -0.0663f, -0.1161f, -0.1402f, -0.1811f, -0.2329f, // amountOfWorkingDays
 };
 
-
 struct LeisureDaysUtility {
     static constexpr std::size_t alternative_count = 8;
-    static constexpr int employment_offset = 1;
-    static constexpr int areatype_offset = employment_offset + EMPLOYMENT_ENUM_SIZE;
-    static constexpr int children_offset = areatype_offset + AREATYPE_ENUM_SIZE;
-    static constexpr int age_offset = children_offset + BOOLEAN_EXPRESSION;
-    static constexpr int amount_workdays_offset = age_offset + AGE_ENUM_SIZE;
+
+    static constexpr std::size_t EMPLOYMENT_OFFSET = 1;
+    static constexpr std::size_t AGE_OFFSET =
+        EMPLOYMENT_OFFSET + EMPLOYMENT_ENUM_SIZE;
+    static constexpr std::size_t AREA_OFFSET =
+        AGE_OFFSET + AGE_ENUM_SIZE;
+    static constexpr std::size_t CHILDREN_OFFSET =
+        AREA_OFFSET + AREATYPE_ENUM_SIZE;
+    static constexpr std::size_t WORKDAY_OFFSET =
+        CHILDREN_OFFSET + BOOLEAN_EXPRESSION;
+
     // Supplied externally, already flattened and ordered.
-    const float *__restrict weights;
+    const float* __restrict weights;
 
     void utilities(
-        const std::size_t from,
-        const std::size_t to,
-        float *__restrict out,
-        const Person &person,
-        const Household &household,
-        const WeekRoutine &weekRoutine
+        float* __restrict out,
+        const Person& person,
+        const Household& household,
+        const WeekRoutine& weekRoutine
     ) const {
         constexpr std::size_t N = alternative_count;
-        // Characteristics
-        const auto employment_category = static_cast<std::size_t>(person.employment_category);
-        const auto areatype_category = static_cast<std::size_t>(household.area_category);
-        const auto age_category = static_cast<std::size_t>(person.age_category);
-        const float amount_workingdays =
-                static_cast<float>(weekRoutine.amountOfWorkingDays);
-        const int has_children_below_10 = household.numMinorsUpTo10 > 0;
 
-        const auto empl = (employment_offset + employment_category);
-        const auto area = (areatype_offset + areatype_category);
-        const auto child = (children_offset + has_children_below_10);
-        const auto age = (age_offset + age_category);
-        for (std::size_t a = 0; a < 8; ++a) {
+        const auto employment_category =
+            static_cast<std::size_t>(person.employment_category);
+        const auto age_category =
+            static_cast<std::size_t>(person.age_category);
+        const auto area_category =
+            static_cast<std::size_t>(household.area_category);
+        const auto has_children =
+            static_cast<std::size_t>(household.numMinorsUpTo10 > 0);
+
+        const float amount_workdays =
+            static_cast<float>(weekRoutine.amountOfWorkingDays);
+
+        const std::size_t empRow = EMPLOYMENT_OFFSET + employment_category;
+        const std::size_t ageRow = AGE_OFFSET + age_category;
+        const std::size_t areaRow = AREA_OFFSET + area_category;
+        const std::size_t childrenRow = CHILDREN_OFFSET + has_children;
+        constexpr std::size_t workingDayRow = WORKDAY_OFFSET;
+
+        for (std::size_t a = 0; a < N; ++a) {
             out[a] =
-                    weights[a]
-                    + weights[empl * alternative_count + a]
-                    + weights[area * alternative_count + a]
-                    + weights[child * alternative_count + a]
-                    + weights[age * alternative_count + a]
-                    + amount_workingdays * weights[amount_workdays_offset * alternative_count + a];
+                weights[a]
+                + weights[empRow * N + a]
+                + weights[ageRow * N + a]
+                + weights[areaRow * N + a]
+                + weights[childrenRow * N + a]
+                + amount_workdays * weights[workingDayRow * N + a];
         }
     }
 };

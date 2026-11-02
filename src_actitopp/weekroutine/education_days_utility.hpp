@@ -5,6 +5,7 @@
 #ifndef FASTCHOICEMODEL_EDUCATION_DAYS_UTILITY_HPP
 #define FASTCHOICEMODEL_EDUCATION_DAYS_UTILITY_HPP
 #include <array>
+
 inline constexpr std::array educationDayWeights = {
     0.0f, -3.6837f, -5.3808f, -7.2629f, -7.6147f, -6.2095f, -19.9765f, -8.6375f, // 0 base,
     0.0f, -0.0309f, 0.6181f, 0.6163f, 0.1156f, 0.7225f, 6.9806f, -8.461f, // 1 employmentIsEarning, Fulltime
@@ -37,8 +38,6 @@ struct EducationDaysUtility {
     const float *__restrict weights;
 
     void utilities(
-        const std::size_t from,
-        const std::size_t to,
         float *__restrict out,
         const Person &person,
         const WeekRoutine &weekRoutine

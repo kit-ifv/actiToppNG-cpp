@@ -89,6 +89,18 @@ add_executable(actitopp
         src_actitopp/enums/AgeCategory.hpp
         src_actitopp/weekroutine/leisure_days_utility.hpp
         src_actitopp/OffsetBuilder.hpp
+        src_actitopp/weekroutine/shopping_days_utility.hpp
+        src_actitopp/weekroutine/service_days_utility.hpp
+        src_actitopp/weekroutine/immobile_days_utility.hpp
+        src_actitopp/weekroutine/avg_touramount_utility.hpp
+        src_actitopp/weekroutine/avg_activityamount_utility.hpp
+        src_actitopp/mobilitystructure/activity_main_utility.hpp
+        src_actitopp/mobilitystructure/maintour_precursoramount_utility.hpp
+        src_actitopp/mobilitystructure/maintour_successoramount_utility.hpp
+        src_actitopp/mobilitystructure/activity_tourmain_utility.hpp
+        src_actitopp/mobilitystructure/activity_side_utililty.hpp
+        src_actitopp/mobilitystructure/sidetour_precursor_amount_utility.hpp
+        src_actitopp/mobilitystructure/sidetour_successor_amount_utility.hpp
 )
 
 target_include_directories(actitopp PRIVATE
