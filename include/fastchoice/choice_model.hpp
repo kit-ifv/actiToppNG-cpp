@@ -27,38 +27,38 @@ public:
         constexpr auto N = U::alternative_count;
 
         std::array<float, N> buffer{};
-        utility_.utilities(0, N, buffer.data(), args...);
+        utility_.utilities(buffer.data(), args...);
 
         return buffer;
     }
 
     // Calculate utilities for a subset.
     // Valid results occupy indices [0, to - from).
-    template<class... Args>
-        requires UtilityModel<U, Args...>
-    [[nodiscard]] std::array<float, U::alternative_count>
-    utilities(
-        std::size_t from,
-        std::size_t to,
-        const Args&... args
-    ) const {
-        constexpr auto N = U::alternative_count;
-
-        if (from >= to || to > N)
-            throw std::out_of_range("Invalid range");
-
-        std::array<float, N> buffer{};
-        utility_.utilities(from, to, buffer.data(), args...);
-
-        return buffer;
-    }
+    // template<class... Args>
+    //     requires UtilityModel<U, Args...>
+    // [[nodiscard]] std::array<float, U::alternative_count>
+    // utilities(
+    //     std::size_t from,
+    //     std::size_t to,
+    //     const Args&... args
+    // ) const {
+    //     constexpr auto N = U::alternative_count;
+    //
+    //     if (from >= to || to > N)
+    //         throw std::out_of_range("Invalid range");
+    //
+    //     std::array<float, N> buffer{};
+    //     utility_.utilities(buffer.data(), args...);
+    //
+    //     return buffer;
+    // }
     template<class RNG, class... Args>
         requires UtilityModel<U, Args...> && SelectionStrategy<S, RNG>
     std::size_t select(RNG &rng, const Args &... args) const {
         constexpr auto N = U::alternative_count;
         std::array<float, N> buffer;
 
-        utility_.utilities(0, N, buffer.data(), args...);
+        utility_.utilities(buffer.data(), args...);
 
         return strategy_.select(
             std::span<const float>(buffer), rng
@@ -80,12 +80,15 @@ public:
 
         std::array<float, N> buffer;
 
-        utility_.utilities(from, to, buffer.data(), args...);
+        utility_.utilities(buffer.data(), args...);
 
         return from + strategy_.select(
-                   std::span<const float>(buffer.data(), to - from),
-                   rng
-               );
+            std::span<const float>(
+                buffer.data() + from,
+                to - from
+            ),
+            rng
+        );
     }
 
 };

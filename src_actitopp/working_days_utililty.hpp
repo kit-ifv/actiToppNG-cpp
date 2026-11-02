@@ -19,8 +19,6 @@ struct WorkingDaysUtility {
     const float* __restrict weights;
 
     void utilities(
-        const std::size_t from,
-        const std::size_t to,
         float* __restrict out,
         const Person &person,
         const Household &household

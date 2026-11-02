@@ -84,7 +84,24 @@ enum class CommuteDistanceCategory : std::uint8_t {
     OVER_50KM = 2,   // Kotlin code 2  (d > 50)
 };
 
+enum class ActivityType : std::uint8_t {
+    WORK = 0,
+    LEISURE = 1,
+    SHOPPING = 2,
+    TRANSPORT = 3,
+    HOME = 4,
+    EDUCATION = 5,
+};
 
+enum class Weekday : std::uint8_t {
+    MONDAY = 0,
+    TUESDAY = 1,
+    WEDNESDAY = 2,
+    THURSDAY = 3,
+    FRIDAY = 4,
+    SATURDAY = 5,
+    SUNDAY = 6,
+};
 enum class Employment : std::int8_t {
     FULLTIME,
     PARTTIME,

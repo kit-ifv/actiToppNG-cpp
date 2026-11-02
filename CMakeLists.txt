@@ -58,7 +58,16 @@ target_link_libraries(bench PRIVATE fastchoice)
 add_executable(choice_test
         tests/test_choice.cpp
 )
+add_executable(benchmark2
+        benchmark.cpp
+        src_actitopp/enums.cpp
+)
 
+target_include_directories(benchmark2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src_actitopp
+)
+
+target_link_libraries(benchmark2 PRIVATE fastchoice)
 target_link_libraries(choice_test PRIVATE fastchoice)
 
 # ==========================================
@@ -72,6 +81,7 @@ if(MSVC)
             benchmark
             bench
             choice_test
+            benchmark2
     )
         target_compile_options(${target} PRIVATE
                 /O2
@@ -141,3 +151,4 @@ target_include_directories(unit_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(unit_tests)
 add_library(inspect src_actitopp/inspect.cpp)
+
