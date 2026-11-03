@@ -111,6 +111,13 @@ add_executable(actitopp
         src_actitopp/mobilitystructure/activity_side_utililty.hpp
         src_actitopp/mobilitystructure/sidetour_precursor_amount_utility.hpp
         src_actitopp/mobilitystructure/sidetour_successor_amount_utility.hpp
+        src_actitopp/timebudgets/workbudget_utililty.hpp
+        src_actitopp/timebudgets/educationbudget_utility.hpp
+        src_actitopp/timebudgets/leisurebudget_utility.hpp
+        src_actitopp/timebudgets/shoppingbudget_utility.hpp
+        src_actitopp/timebudgets/transportbudget_utility.hpp
+        src_actitopp/histogram.hpp
+        src_actitopp/util/histogram.hpp
 )
 
 target_include_directories(actitopp PRIVATE
@@ -137,6 +144,7 @@ enable_testing()
 
 add_executable(unit_tests
         tests/test_working_days.cpp
+        tests/test_histogram.cpp
 )
 
 target_link_libraries(unit_tests PRIVATE

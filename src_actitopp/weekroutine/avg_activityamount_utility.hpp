@@ -9,28 +9,28 @@
 // Options are 1..6 (Kotlin: option(1) = 0.0, optionsIndexed(2..6)).
 // Column c of a row corresponds to option (c + 1);
 // out[0] is option 1 and is always 0, out[1..5] are options 2..6.
-inline constexpr std::array<float, 21 * 6> activityAmountWeights = {
-    0.0f, 0.3956f, -0.9043f, -2.5651f, -3.7358f, -4.6359f, // 0 base,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 1 employment FULLTIME,
-    0.0f, 0.4052f, 0.679f, 0.8759f, 0.9369f, 0.9776f, // 2 employment ANY_PARTTIME (beruf_teilzeit),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 3 employment NOT_EARNING,
-    0.0f, 0.2121f, 0.1893f, 0.9468f, 0.5735f, 0.3049f, // 4 employment VOCATIONAL (beruf_azubi),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 5 employment RETIRED,
-    0.0f, 0.3082f, 0.2746f, 0.2732f, 0.3443f, 0.5584f, // 6 employment STUDENT (beruf_schueler),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 7 employment OTHER,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 8 age 10To17,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 9 age 18To25,
-    0.0f, 0.4286f, 1.1473f, 1.6813f, 1.8968f, 2.0686f, // 10 age 26To35 (alter_26bis35),
-    0.0f, 0.535f, 1.1567f, 1.7647f, 1.7846f, 1.8213f, // 11 age 36To50 (alter_36bis50),
-    0.0f, 0.3188f, 0.6968f, 1.1197f, 1.0495f, 1.4204f, // 12 age 51to60 (alter_51bis60),
-    0.0f, 0.3318f, 0.6427f, 0.8423f, 0.5129f, 0.4929f, // 13 age 61to70 (alter_61bis70),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 14 age OTHER,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 15 area CONURBATION,
-    0.0f, -0.5865f, -0.6093f, -1.005f, -0.3769f, -0.0415f, // 16 area RURAL (Raumtyp_mobitopp_rural),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 17 area OTHER,
-    0.0f, -0.1666f, -0.4316f, -0.4089f, -0.3099f, -0.1946f, // 18 commuteOver50Km (pendeln_ueber50km),
-    0.0f, 0.2628f, 0.3914f, 0.4109f, 0.2829f, 0.2037f, // 19 commuteIn0To5Km (pendeln_0bis5km),
-    0.0f, 0.1804f, 0.5053f, 0.6865f, 0.687f, 0.7003f, // 20 householdHasChildren (haushalthatkinderunter10, numMinorsUpTo10 > 0),
+inline constexpr std::array<float, 21 * 8> activityAmountWeights = {
+    0.0f, 0.3956f, -0.9043f, -2.5651f, -3.7358f, -4.6359f, 0.0f, 0.0f, // 0 base,
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 1 employment FULLTIME,
+    0.0f, 0.4052f, 0.679f, 0.8759f, 0.9369f, 0.9776f, 0.0f, 0.0f, // 2 employment ANY_PARTTIME (beruf_teilzeit),
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 3 employment NOT_EARNING,
+    0.0f, 0.2121f, 0.1893f, 0.9468f, 0.5735f, 0.3049f, 0.0f, 0.0f, // 4 employment VOCATIONAL (beruf_azubi),
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 5 employment RETIRED,
+    0.0f, 0.3082f, 0.2746f, 0.2732f, 0.3443f, 0.5584f, 0.0f, 0.0f, // 6 employment STUDENT (beruf_schueler),
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 7 employment OTHER,
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 8 age 10To17,
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 9 age 18To25,
+    0.0f, 0.4286f, 1.1473f, 1.6813f, 1.8968f, 2.0686f, 0.0f, 0.0f, // 10 age 26To35 (alter_26bis35),
+    0.0f, 0.535f, 1.1567f, 1.7647f, 1.7846f, 1.8213f, 0.0f, 0.0f, // 11 age 36To50 (alter_36bis50),
+    0.0f, 0.3188f, 0.6968f, 1.1197f, 1.0495f, 1.4204f, 0.0f, 0.0f, // 12 age 51to60 (alter_51bis60),
+    0.0f, 0.3318f, 0.6427f, 0.8423f, 0.5129f, 0.4929f, 0.0f, 0.0f, // 13 age 61to70 (alter_61bis70),
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 14 age OTHER,
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 15 area CONURBATION,
+    0.0f, -0.5865f, -0.6093f, -1.005f, -0.3769f, -0.0415f, 0.0f, 0.0f, // 16 area RURAL (Raumtyp_mobitopp_rural),
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 17 area OTHER,
+    0.0f, -0.1666f, -0.4316f, -0.4089f, -0.3099f, -0.1946f, 0.0f, 0.0f, // 18 commuteOver50Km (pendeln_ueber50km),
+    0.0f, 0.2628f, 0.3914f, 0.4109f, 0.2829f, 0.2037f, 0.0f, 0.0f, // 19 commuteIn0To5Km (pendeln_0bis5km),
+    0.0f, 0.1804f, 0.5053f, 0.6865f, 0.687f, 0.7003f, 0.0f, 0.0f, // 20 householdHasChildren (haushalthatkinderunter10, numMinorsUpTo10 > 0),
 };
 
 struct ActivityAmountUtility {
@@ -77,8 +77,8 @@ struct ActivityAmountUtility {
         const float hasChildren =
                 household.numMinorsUpTo10 > 0 ? 1.0f : 0.0f;
 
-        out[0] = 0.0f; // option 1 (Kotlin: option(1) { 0.0 })
-        for (std::size_t a = 1; a < N; ++a) {
+        // out[0] = 0.0f; // option 1 (Kotlin: option(1) { 0.0 })
+        for (std::size_t a = 0; a < 8; ++a) {
             out[a] =
                     weights[a]
                     + weights[empRow * N + a]
