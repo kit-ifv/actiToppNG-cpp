@@ -32,7 +32,7 @@ struct HistogramView {
     H histogram;
 
     template<class RNG>
-    int sample(RNG &rng, int lower, int upper) const {
+    int sample(RNG &rng, const int lower, int upper) const {
         return histogram.sample(rng, lower - offset, upper - offset)
                + offset;
     }
@@ -88,7 +88,19 @@ struct CumulativeHistogram {
 
     template<class RNG>
     int sample(RNG &rng) const {
-        return -1;
+        std::uniform_real_distribution<float> dist(0.0, 1.0);
+        auto random_number = dist (rng);
+        // auto it = std::ranges::find_if(cdf, [random_number](float x) {
+        //     return x > random_number;
+        // });
+        auto it = std::ranges::lower_bound(cdf, random_number);
+        // Handle edge case where random_number is larger than all elements
+        if (it == cdf.end()) {
+            return static_cast<int>(cdf.size() - 1);
+        }
+
+        // Convert the iterator to an integer index using distance
+        return static_cast<int>(std::ranges::distance(cdf.begin(), it));
     }
 };
 
@@ -99,15 +111,31 @@ struct AliasHistogram {
 
     template<class RNG>
     int sample(RNG &rng, int lower, int upper) const {
-        return -1;
+        std::uniform_real_distribution<double> dist(0.0, 1.0);
+        return dist(rng);
     }
 
     template<class RNG>
     int sample(RNG &rng) const {
-        return -1;
+        std::uniform_real_distribution<double> dist(0.0, 1.0);
+        return dist (rng);
     }
 };
 
+
+template<std::size_t N>
+struct AliasStorage {
+    std::array<int, N> elements;
+    std::array<float, N> biased_coins;
+    std::array<int, N> aliases;
+
+
+    constexpr auto view(size_t begin, size_t end) const {
+        return AliasHistogram{
+
+        };
+    }
+};
 template<std::size_t N>
 struct CumulativeStorage {
     std::array<float, N> cdf;
