@@ -11,19 +11,27 @@
 #include "weekroutine/work_days_utility.hpp"
 #include "fastchoice/choice_model.hpp"
 #include "fastchoice/selection/logit.hpp"
+#include "weekroutine/leisure_days_utility.hpp"
+#include "weekroutine/service_days_utility.hpp"
+#include "weekroutine/shopping_days_utility.hpp"
 
 
 WeekRoutine::WeekRoutine(const Person &person, const Household &household) {
-    static const ChoiceModel<WorkingDaysUtility, MultinomialLogit<8>> workday_model{
-        WorkingDaysUtility{},
-        MultinomialLogit<8>{}
-    };
+    static const auto work_day_model = make_logit_choice_model(WorkingDaysUtility{});
+    static const auto education_day_model = make_logit_choice_model(EducationDaysUtility{});
+    static const auto leisure_day_model = make_logit_choice_model(LeisureDaysUtility{});
+    static const auto shopping_day_model = make_logit_choice_model(ShoppingDaysUtility{});
+    static const auto service_day_model = make_logit_choice_model(ServiceDaysUtility{});
+    static const auto immobile_day_model = make_logit_choice_model(ImmobileDaysUtility{});
+    static const auto avg_touramount_model = make_logit_choice_model(EducationDaysUtility{});
+    static const auto avg_activityamount_model = make_logit_choice_model(EducationDaysUtility{});
+
     static const ChoiceModel<EducationDaysUtility, MultinomialLogit<8>> educationday_model{
         EducationDaysUtility{},
         MultinomialLogit<8>{}
     };
     thread_local std::mt19937 rng{std::random_device{}()};
-    auto values = workday_model.utilities(person, household);
+    auto values = work_day_model.utilities(person, household);
 
     for (std::size_t i = 0; i < values.size(); ++i) {
         std::cout << i << ": " << values[i] << '\n';
