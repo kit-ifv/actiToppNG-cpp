@@ -9,7 +9,7 @@
 #include <algorithm>
 
 #include "week_routine.hpp"
-#include "person.hpp"
+
 
 // Tour-level attributes needed by the side-tour precursor model.
 // NOTE: placeholder definition — crosscheck the real struct later.

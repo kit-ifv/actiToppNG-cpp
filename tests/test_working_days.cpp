@@ -2,7 +2,7 @@
 #include <gtest/gtest.h>
 
 #include "week_routine.hpp"
-#include "working_days_utililty.hpp"
+#include "../src_actitopp/weekroutine/working_days_utililty.hpp"
 #include "fastchoice/choice_model.hpp"
 #include "fastchoice/selection/logit.hpp"
 

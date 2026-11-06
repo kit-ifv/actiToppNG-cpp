@@ -58,27 +58,8 @@ struct HistogramTable {
         };
     }
 };
-struct SparseCumulativeHistogram {
-    std::span<const float> cdf;
-    std::span<const std::uint16_t> indices;
-};
 
-template<std::size_t N>
-struct SparseCumulativeStorage {
-    std::array<float, N> cdf;
-    std::array<std::uint16_t, N> indices;
-
-    constexpr auto view(
-        const std::size_t begin,
-        const std::size_t end
-    ) const {
-        return SparseCumulativeHistogram{
-            std::span{cdf}.subspan(begin, end - begin),
-            std::span{indices}.subspan(begin, end - begin)
-        };
-    }
-};
-struct CumulativeHistogram {
+struct CumulativeHistogramB {
     std::span<const float> cdf;
 
     template<class RNG>
@@ -104,44 +85,16 @@ struct CumulativeHistogram {
     }
 };
 
-struct AliasHistogram {
-    int offset;
-    std::span<const float> probabilities;
-    std::span<const std::uint32_t> aliases;
-
-    template<class RNG>
-    int sample(RNG &rng, int lower, int upper) const {
-        std::uniform_real_distribution<double> dist(0.0, 1.0);
-        return dist(rng);
-    }
-
-    template<class RNG>
-    int sample(RNG &rng) const {
-        std::uniform_real_distribution<double> dist(0.0, 1.0);
-        return dist (rng);
-    }
-};
 
 
-template<std::size_t N>
-struct AliasStorage {
-    std::array<int, N> elements;
-    std::array<float, N> biased_coins;
-    std::array<int, N> aliases;
 
 
-    constexpr auto view(size_t begin, size_t end) const {
-        return AliasHistogram{
-
-        };
-    }
-};
 template<std::size_t N>
 struct CumulativeStorage {
     std::array<float, N> cdf;
 
-    constexpr auto view(std::size_t begin, std::size_t end) const {
-        return CumulativeHistogram{
+    constexpr auto view(const std::size_t begin, const std::size_t end) const {
+        return CumulativeHistogramB{
             std::span<const float>(
                 cdf.data() + begin,
                 end - begin

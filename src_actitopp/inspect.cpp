@@ -2,7 +2,7 @@
 // Created by fi7528 on 30.10.2026.
 //
 
-#include "working_days_utililty.hpp"
+#include "weekroutine/working_days_utililty.hpp"
 #include "weekroutine/avg_activityamount_utility.hpp"
 #include "weekroutine/education_days_utility.hpp"
 #include "weekroutine/leisure_days_utility.hpp"

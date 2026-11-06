@@ -94,7 +94,7 @@ endif()
 add_executable(actitopp
         src_actitopp/week_routine.cpp
         src_actitopp/enums.cpp
-        src_actitopp/working_days_utililty.hpp
+        src_actitopp/weekroutine/working_days_utililty.hpp
         src_actitopp/weekroutine/education_days_utility.hpp
         src_actitopp/enums/AgeCategory.hpp
         src_actitopp/weekroutine/leisure_days_utility.hpp
@@ -118,6 +118,29 @@ add_executable(actitopp
         src_actitopp/timebudgets/transportbudget_utility.hpp
         src_actitopp/histogram.hpp
         src_actitopp/util/histogram.hpp
+        src_actitopp/util/alias_histogram.hpp
+        src_actitopp/util/sparse_histogram.hpp
+        src_actitopp/histogram_sources/educationBudgetHistograms.hpp
+        src_actitopp/histogram_sources/firstTourStartHistograms.hpp
+        src_actitopp/histogram_sources/leadActivityDurationHistograms.hpp
+        src_actitopp/histogram_sources/leisureBudgetHistograms.hpp
+        src_actitopp/histogram_sources/majorActivityDurationHistograms.hpp
+        src_actitopp/histogram_sources/minorActivityDurationHistograms.hpp
+        src_actitopp/histogram_sources/otherTourStartHistograms.hpp
+        src_actitopp/histogram_sources/secondTourStartHistograms.hpp
+        src_actitopp/histogram_sources/shoppingBudgetHistograms.hpp
+        src_actitopp/histogram_sources/transportBudgetHistograms.hpp
+        src_actitopp/histogram_sources/workBudgetHistograms.hpp
+        src_actitopp/util/cumulative_histogram.hpp
+        src_actitopp/activityduration/lead_activity_duration.hpp
+        src_actitopp/activityduration/lead_activity_duration.hpp
+        src_actitopp/activityduration/major_activity_duration.hpp
+        src_actitopp/activityduration/major_activity_duration.hpp
+        src_actitopp/activityduration/minor_activity_duration.hpp
+        src_actitopp/activityduration/minor_activity_duration.hpp
+        src_actitopp/activityduration/first_activity_standardduration.hpp
+        src_actitopp/activityduration/first_activity_standardduration.hpp
+        src_actitopp/choice_config.hpp
 )
 
 target_include_directories(actitopp PRIVATE
