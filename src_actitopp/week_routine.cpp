@@ -14,12 +14,12 @@
 
 
 WeekRoutine::WeekRoutine(const Person &person, const Household &household) {
-    static const ChoiceModel<WorkingDaysUtility, MultinomialLogit<8> > workday_model{
-        WorkingDaysUtility{workingDayWeights.data()},
+    static const ChoiceModel<WorkingDaysUtility, MultinomialLogit<8>> workday_model{
+        WorkingDaysUtility{},
         MultinomialLogit<8>{}
     };
-    static const ChoiceModel<EducationDaysUtility, MultinomialLogit<8> > educationday_model{
-        EducationDaysUtility{educationDayWeights.data()},
+    static const ChoiceModel<EducationDaysUtility, MultinomialLogit<8>> educationday_model{
+        EducationDaysUtility{},
         MultinomialLogit<8>{}
     };
     thread_local std::mt19937 rng{std::random_device{}()};

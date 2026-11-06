@@ -138,6 +138,7 @@ struct Person {
     AgeCategory age_category = AgeCategory::OTHER;
     double commutingDistanceWork = 0.0;
     double commutingDistanceEducation = 0.0;
+    CommuteDistanceCategory commute_distance_category = CommuteDistanceCategory::UNKNOWN; // TODO make sure this is set
 
     bool isAllowedToWork = true;
 

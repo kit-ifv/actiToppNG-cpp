@@ -21,8 +21,8 @@
 #include <array>
 #include <cassert>
 #include <cstddef>
-#include "week_routine.hpp"
 #include "choice_config.hpp"
+#include "week_routine.hpp"
 
 inline constexpr std::array<float, 22 * 8> WorkingDaysUtilityPackedWeights{
     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 0 | BASE: BASE
