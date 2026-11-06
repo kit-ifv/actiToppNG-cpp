@@ -8,7 +8,7 @@
 #include <iostream>
 
 #include "weekroutine/education_days_utility.hpp"
-#include "weekroutine/working_days_utililty.hpp"
+#include "weekroutine/work_days_utility.hpp"
 #include "fastchoice/choice_model.hpp"
 #include "fastchoice/selection/logit.hpp"
 

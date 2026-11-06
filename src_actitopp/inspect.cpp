@@ -2,7 +2,7 @@
 // Created by fi7528 on 30.10.2026.
 //
 
-#include "weekroutine/working_days_utililty.hpp"
+#include "weekroutine/work_days_utility.hpp"
 #include "weekroutine/avg_activityamount_utility.hpp"
 #include "weekroutine/education_days_utility.hpp"
 #include "weekroutine/leisure_days_utility.hpp"
@@ -15,7 +15,7 @@ void inspect_working_days(
     const Household& household,
     const WeekRoutine &routine
 ) {
-    ActivityAmountUtility{weights}.utilities(
+    WorkingDaysUtility{weights}.utilities(
         out, person, household
     );
 
