@@ -110,7 +110,7 @@ add_executable(actitopp
         src_actitopp/mobilitystructure/activity_side_utililty.hpp
         src_actitopp/mobilitystructure/sidetour_precursor_amount_utility.hpp
         src_actitopp/mobilitystructure/sidetour_successor_amount_utility.hpp
-        src_actitopp/timebudgets/workbudget_utililty.hpp
+        src_actitopp/timebudgets/workbudget_utility.hpp
         src_actitopp/timebudgets/educationbudget_utility.hpp
         src_actitopp/timebudgets/leisurebudget_utility.hpp
         src_actitopp/timebudgets/shoppingbudget_utility.hpp
@@ -141,6 +141,9 @@ add_executable(actitopp
         src_actitopp/activityduration/first_activity_standardduration.hpp
         src_actitopp/choice_config.hpp
         src_actitopp/weekroutine/work_days_utility.hpp
+        src_actitopp/timebudgets/temporary.hpp
+        src_actitopp/activity_plan.hpp
+        src_actitopp/activity_plan.hpp
 )
 
 target_include_directories(actitopp PRIVATE

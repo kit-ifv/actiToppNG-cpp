@@ -1,89 +1,110 @@
-//
-// Created by fi7528 on 31.10.2026.
-//
-
-#ifndef FASTCHOICEMODEL_LEISURE_DAYS_UTILITY_HPP
-#define FASTCHOICEMODEL_LEISURE_DAYS_UTILITY_HPP
-#include <cwchar>
-
-#include "OffsetBuilder.hpp"
+/*
+    inline constexpr std::array<float, 10 * 8> CommentedParameters = {
+        0.0f, 0.9053f, 1.6032f, 1.8425f, 1.8553f, 1.662f, 0.9768f, -0.5037f, // base,
+0.0f, 0.0556f, 0.0908f, -0.0876f, -0.2713f, -0.3127f, -0.4578f, -0.2544f, // employmentIsEarning,
+0.0f, -0.0939f, -0.4189f, -0.8263f, -1.0863f, -1.2827f, -1.5374f, -1.0175f, // emplomentStudent,
+0.0f, -0.1432f, -0.7189f, -0.9395f, -1.0351f, -1.2987f, -2.738f, -0.9605f, // employmentVocational,
+0.0f, -0.2341f, -0.7975f, -1.3385f, -1.6907f, -3.1522f, -3.3079f, -11.3719f, // ageIn10To17,
+0.0f, 0.1679f, 0.1636f, 0.2795f, 0.3847f, 0.4411f, 0.4446f, 0.6513f, // areaTypeIsConurbation,
+0.0f, -0.3859f, -0.3414f, -0.4664f, -0.6626f, -0.648f, -0.8533f, -0.8707f, // areaTypeIsRural,
+0.0f, -0.0943f, -0.2019f, -0.2749f, -0.3279f, -0.3836f, -0.435f, -0.4274f, // amountOfWorkingDays,
+0.0f, -0.2162f, -0.3122f, -0.4017f, -0.5432f, -0.5795f, -0.5509f, -0.5946f, // amountOfEducationDays,
+0.0f, 0.0807f, 0.095f, 0.1456f, 0.1704f, 0.1608f, 0.1825f, 0.1052f, // amountOfLeisureDays
+    };
+*/
+#pragma once
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include "choice_config.hpp"
 #include "week_routine.hpp"
-inline constexpr std::array<float, 21 * 8> leisureDayWeights = {
-    0.0f, 0.7714f, 1.005f, 1.3068f, 1.3841f, 1.2402f, 1.0663f, 0.9369f, // base,
 
-    0.0f, -0.1966f, -0.0281f, -0.212f, -0.248f, -0.3081f, -0.4165f, -0.5151f, // employmentIsEarning, FULLTIME Shared parameters with parttime
-    0.0f, -0.1966f, -0.0281f, -0.212f, -0.248f, -0.3081f, -0.4165f, -0.5151f, // employmentIsEarning, PARTTIME Shared parameters with fulltime
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // EmploymentCategory::NOT_EARNING
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // EmploymentCategory::VOCATIONAL
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // EmploymentCategory::RETIRED
-    0.0f, -0.2525f, 0.0364f, -0.0352f, -0.1466f, 0.0997f, 0.0254f, -0.5478f, // emplomentStudent,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // EmploymentCategory::OTHER
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // ageIn10to17
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // ageIn18To25
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // ageIn26To35
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // ageIn36To50
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // ageIn51to60
-    0.0f, 0.0147f, 0.1588f, 0.1633f, 0.2794f, 0.3593f, 0.4184f, 0.4617f, // ageIn61To70,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // AgeCategory::OTHER
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // AreaCategory::CONURBATION,
-    0.0f, -0.3753f, -0.4818f, -0.5532f, -0.8125f, -1.0029f, -1.3017f, -0.9691f, // AreaCategory::RURAL,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // AreaCategory::OTHER,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // Not household has children below 10
-    0.0f, 0.213f, 0.364f, 0.3833f, 0.3782f, 0.2191f, 0.1361f, -0.0764f, // householdHasChildenBelowAge10,
-    0.0f, -0.0057f, -0.0381f, -0.0663f, -0.1161f, -0.1402f, -0.1811f, -0.2329f, // amountOfWorkingDays
+inline constexpr std::array<float, 21 * 8> LeisureDaysUtilityPackedWeights{
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 0 | BASE: BASE
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 1 | EMPLOYMENT: EmploymentCategory::FULLTIME
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 2 | EMPLOYMENT: EmploymentCategory::ANY_PARTTIME
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 3 | EMPLOYMENT: EmploymentCategory::NOT_EARNING
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 4 | EMPLOYMENT: EmploymentCategory::VOCATIONAL
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 5 | EMPLOYMENT: EmploymentCategory::RETIRED
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 6 | EMPLOYMENT: EmploymentCategory::STUDENT
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 7 | EMPLOYMENT: EmploymentCategory::OTHER
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 8 | AREA: AreaCategory::CONURBATION
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 9 | AREA: AreaCategory::RURAL
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 10 | AREA: AreaCategory::OTHER
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 11 | HASMINORS: HASMINORS == false
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 12 | HASMINORS: HASMINORS == true
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 13 | AGE: AgeCategory::ageIn10to17
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 14 | AGE: AgeCategory::ageIn18To25
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 15 | AGE: AgeCategory::ageIn26To35
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 16 | AGE: AgeCategory::ageIn36To50
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 17 | AGE: AgeCategory::ageIn51to60
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 18 | AGE: AgeCategory::ageIn61to70
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 19 | AGE: AgeCategory::OTHER
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 20 | AMOUNT_WORKDAYS: AMOUNT_WORKDAYS
 };
 
-struct LeisureDaysUtility {
+
+inline constexpr auto LeisureDaysUtilitySimdWeights = fastchoice::pad_weights<8, 8>(LeisureDaysUtilityPackedWeights);
+
+template<bool Padded>
+struct LeisureDaysUtilityImpl {
     static constexpr std::size_t alternative_count = 8;
+    static constexpr std::size_t padded_alternative_count = 8;
+    static constexpr std::size_t row_count = 21;
+    static constexpr std::size_t category_count = 4;
+    static constexpr std::size_t stride = Padded ? padded_alternative_count : alternative_count;
+    static constexpr std::size_t output_size = stride;
 
+    static constexpr std::size_t BASE_OFFSET = 0;
+    static constexpr std::size_t BASE_ROWS = 1;
     static constexpr std::size_t EMPLOYMENT_OFFSET = 1;
-    static constexpr std::size_t AGE_OFFSET =
-        EMPLOYMENT_OFFSET + EMPLOYMENT_ENUM_SIZE;
-    static constexpr std::size_t AREA_OFFSET =
-        AGE_OFFSET + AGE_ENUM_SIZE;
-    static constexpr std::size_t CHILDREN_OFFSET =
-        AREA_OFFSET + AREATYPE_ENUM_SIZE;
-    static constexpr std::size_t WORKDAY_OFFSET =
-        CHILDREN_OFFSET + BOOLEAN_EXPRESSION;
-
-    // Supplied externally, already flattened and ordered.
-    const float* __restrict weights;
+    static constexpr std::size_t EMPLOYMENT_ROWS = 7;
+    static constexpr std::size_t AREA_OFFSET = 8;
+    static constexpr std::size_t AREA_ROWS = 3;
+    static constexpr std::size_t HASMINORS_OFFSET = 11;
+    static constexpr std::size_t HASMINORS_ROWS = 2;
+    static constexpr std::size_t AGE_OFFSET = 13;
+    static constexpr std::size_t AGE_ROWS = 7;
+    static constexpr std::size_t AMOUNT_WORKDAYS_OFFSET = 20;
+    static constexpr std::size_t AMOUNT_WORKDAYS_ROWS = 1;
+    const float* __restrict weights =
+        Padded ? LeisureDaysUtilitySimdWeights.data() : LeisureDaysUtilityPackedWeights.data();
 
     void utilities(
         float* __restrict out,
-        const Person& person,
-        const Household& household,
-        const WeekRoutine& weekRoutine
+        const Person &person,
+        const Household &household,
+        const WeekRoutine &weekRoutine
     ) const {
-        constexpr std::size_t N = alternative_count;
+        const auto employmentIndex = static_cast<std::size_t>(person.employment_category);
+        assert(employmentIndex < EMPLOYMENT_ROWS);
+        const auto employmentRow = EMPLOYMENT_OFFSET + employmentIndex;
 
-        const auto employment_category =
-            static_cast<std::size_t>(person.employment_category);
-        const auto age_category =
-            static_cast<std::size_t>(person.age_category);
-        const auto area_category =
-            static_cast<std::size_t>(household.area_category);
-        const auto has_children =
-            static_cast<std::size_t>(household.numMinorsUpTo10 > 0);
+        const auto areaIndex = static_cast<std::size_t>(household.area_category);
+        assert(areaIndex < AREA_ROWS);
+        const auto areaRow = AREA_OFFSET + areaIndex;
 
-        const float amount_workdays =
-            static_cast<float>(weekRoutine.amountOfWorkingDays);
+        const auto hasminorsIndex = (household.numMinorsUpTo10 > 0);
+        assert(hasminorsIndex < HASMINORS_ROWS);
+        const auto hasminorsRow = HASMINORS_OFFSET + hasminorsIndex;
 
-        const std::size_t empRow = EMPLOYMENT_OFFSET + employment_category;
-        const std::size_t ageRow = AGE_OFFSET + age_category;
-        const std::size_t areaRow = AREA_OFFSET + area_category;
-        const std::size_t childrenRow = CHILDREN_OFFSET + has_children;
-        constexpr std::size_t workingDayRow = WORKDAY_OFFSET;
+        const auto ageIndex = static_cast<std::size_t>(person.age_category);
+        assert(ageIndex < AGE_ROWS);
+        const auto ageRow = AGE_OFFSET + ageIndex;
 
-        for (std::size_t a = 0; a < N; ++a) {
+        const auto amount_workdaysValue = (static_cast<float>(weekRoutine.amountOfWorkingDays));
+
+
+        for (std::size_t a = 0; a < stride; ++a) {
             out[a] =
-                weights[a]
-                + weights[empRow * N + a]
-                + weights[ageRow * N + a]
-                + weights[areaRow * N + a]
-                + weights[childrenRow * N + a]
-                + amount_workdays * weights[workingDayRow * N + a];
+                  weights[BASE_OFFSET * stride + a]
+                + weights[employmentRow * stride + a]
+                + weights[areaRow * stride + a]
+                + weights[hasminorsRow * stride + a]
+                + weights[ageRow * stride + a]
+                + amount_workdaysValue * weights[AMOUNT_WORKDAYS_OFFSET * stride + a];
         }
     }
 };
-#endif //FASTCHOICEMODEL_LEISURE_DAYS_UTILITY_HPP
+
+using LeisureDaysUtility = LeisureDaysUtilityImpl<fastchoice::simd_padding>;

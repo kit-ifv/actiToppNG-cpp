@@ -59,6 +59,7 @@ struct WorkingDaysUtilityImpl {
     static constexpr std::size_t row_count = 22;
     static constexpr std::size_t category_count = 5;
     static constexpr std::size_t stride = Padded ? padded_alternative_count : alternative_count;
+    static constexpr std::size_t output_size = stride;
 
     static constexpr std::size_t BASE_OFFSET = 0;
     static constexpr std::size_t BASE_ROWS = 1;

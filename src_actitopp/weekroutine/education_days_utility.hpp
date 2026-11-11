@@ -1,20 +1,14 @@
 /*
-    inline constexpr std::array<float, 15 * 8> CommentedParameters = {
-        0.0f, -2.6967f, -3.7312f, -4.9095f, -5.2542f, -5.206f, -5.7256f, -18.3579f, // base,
-0.0f, 1.3924f, 2.2435f, 3.2366f, 4.5024f, 5.4192f, 4.9968f, 4.8243f, // employmentFullTime,
-0.0f, 1.9951f, 3.2298f, 3.9843f, 4.5377f, 4.5107f, 4.2828f, 4.3736f, // employmentPartTime,
-0.0f, 0.4496f, 0.471f, 0.7842f, 1.2901f, 1.1691f, 0.8078f, -10.176f, // employmentStudent,
-0.0f, 0.4207f, 0.5813f, 1.4839f, 2.5183f, 2.164f, 1.3241f, 2.1563f, // employmentVocational,
-0.0f, -0.6668f, -1.3165f, -1.3236f, -1.0378f, -0.794f, -1.9561f, 1.1626f, // ageIn10to17,
-0.0f, 0.5526f, 1.0806f, 1.3074f, 1.2678f, 1.75f, 0.9081f, 12.1348f, // ageIn18To25,
-0.0f, 0.8903f, 1.315f, 2.0831f, 1.977f, 2.1937f, 1.4656f, 12.5538f, // ageIn26To35,
-0.0f, 0.484f, 1.0986f, 1.9625f, 1.9111f, 2.2435f, 1.361f, 12.6949f, // ageIn36To50,
-0.0f, 0.2741f, 0.4613f, 1.3826f, 1.3704f, 1.649f, 0.7854f, 12.265f, // ageIn51to60,
-0.0f, 0.0507f, 0.2806f, 0.7616f, 0.5493f, 0.5787f, -0.0174f, 11.5783f, // ageIn61to70,
-0.0f, 0.0963f, 0.0951f, 0.2233f, 0.2128f, 0.1144f, -0.2214f, -0.3178f, // areaTypeConurburation,
-0.0f, 0.2612f, -0.3103f, -0.337f, 0.1159f, 0.2653f, 0.5503f, 0.5613f, // areaTypeRural,
-0.0f, -0.2274f, -0.2287f, -0.5606f, -0.5594f, -0.4192f, -0.7847f, -0.7393f, // householdHasChildenBelowAge10,
-0.0f, 0.2584f, 0.3238f, 0.3756f, 0.229f, 0.3755f, 0.6314f, 0.0489f, // genderIsMale
+    inline constexpr std::array<float, 9 * 8> CommentedParameters = {
+        0.0f, -3.6837f, -5.3808f, -7.2629f, -7.6147f, -6.2095f, -19.9765f, -8.6375f, // base,
+0.0f, -0.0309f, 0.6181f, 0.6163f, 0.1156f, 0.7225f, 6.9806f, -8.461f, // employmentIsEarning,
+0.0f, 1.7797f, 3.0265f, 3.1352f, 3.3109f, 3.9314f, 10.1357f, 3.0937f, // emplomentStudent,
+0.0f, 1.9284f, 3.3246f, 2.9263f, 3.1657f, 4.3272f, 10.7913f, 4.4255f, // employmentVocational,
+0.0f, 1.1245f, 2.3716f, 5.0566f, 6.5826f, 6.3976f, 10.1219f, 3.2337f, // ageIn10to17,
+0.0f, 1.0811f, 1.6515f, 3.8711f, 4.5985f, 3.741f, 8.2822f, 2.3171f, // ageIn18To25,
+0.0f, 0.236f, 0.7754f, 2.8639f, 3.6671f, 2.1711f, 6.8287f, -4.1795f, // ageIn26To35,
+0.0f, 0.1252f, 0.404f, 1.8879f, 2.5828f, 2.0582f, 6.3302f, -3.5479f, // ageIn36To50,
+0.0f, -0.0419f, -0.1913f, -0.3825f, -0.6194f, -0.9444f, -0.8178f, -0.8655f, // amountOfWorkingDays
     };
 */
 #pragma once
@@ -53,6 +47,7 @@ struct EducationDaysUtilityImpl {
     static constexpr std::size_t row_count = 16;
     static constexpr std::size_t category_count = 2;
     static constexpr std::size_t stride = Padded ? padded_alternative_count : alternative_count;
+    static constexpr std::size_t output_size = stride;
 
     static constexpr std::size_t BASE_OFFSET = 0;
     static constexpr std::size_t BASE_ROWS = 1;
@@ -78,7 +73,7 @@ struct EducationDaysUtilityImpl {
         assert(ageIndex < AGE_ROWS);
         const auto ageRow = AGE_OFFSET + ageIndex;
 
-        const auto amount_workdaysValue = (weekRoutine.amountOfWorkingDays);
+        const auto amount_workdaysValue = (static_cast<float>(weekRoutine.amountOfWorkingDays));
 
 
         for (std::size_t a = 0; a < stride; ++a) {
