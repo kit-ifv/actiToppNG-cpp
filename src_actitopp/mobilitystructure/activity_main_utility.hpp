@@ -86,7 +86,7 @@ struct MainActivityUtilityImpl {
         const Person &person,
         const Household &household,
         const WeekRoutine &weekRoutine,
-        const mobility::MobilityWeek &mobilityWeek,
+        const mobility::MobilityDraft &mobilityWeek,
         std::size_t dayIndex
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);

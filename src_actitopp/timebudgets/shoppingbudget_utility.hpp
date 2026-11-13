@@ -5,7 +5,6 @@
 #include "choice_config.hpp"
 #include "week_routine.hpp"
 #include "activity_plan.hpp"
-#include "cstddef"
 
 #include <array>
 
@@ -60,14 +59,13 @@ struct ShoppingTimeBudgetUtilityImpl {
     void utilities(
         float* __restrict out,
         const Person &person,
-        const mobility::MobilityWeek &mobilityWeek,
-        std::size_t dayIndex
+        const mobility::MobilityWeek &mobilityWeek
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
         assert(employmentCategoryIndex < EMPLOYMENT_ROWS);
         const auto employmentRow = EMPLOYMENT_OFFSET + employmentCategoryIndex;
 
-        const auto day_shopping_activity_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countActivitiesCategory(dayIndex, ActivityType::SHOPPING));
+        const auto day_shopping_activity_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countDaysActivityCategory(ActivityType::SHOPPING));
         assert(day_shopping_activity_countCategoryIndex < DAY_SHOPPING_ACTIVITY_COUNT_ROWS);
         const auto day_shopping_activity_countRow = DAY_SHOPPING_ACTIVITY_COUNT_OFFSET + day_shopping_activity_countCategoryIndex;
 

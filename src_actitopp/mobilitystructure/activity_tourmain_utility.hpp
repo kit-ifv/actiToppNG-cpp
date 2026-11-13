@@ -94,7 +94,7 @@ struct SideTourMainActivityUtilityImpl {
     void utilities(
         float* __restrict out,
         const Person &person,
-        const mobility::MobilityWeek &mobilityWeek,
+        const mobility::MobilityDraft &mobilityWeek,
         std::size_t dayIndex,
         mobility::Index tourIndex
     ) const {
@@ -106,7 +106,7 @@ struct SideTourMainActivityUtilityImpl {
         assert(dayCategoryIndex < DAY_ROWS);
         const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.tours[mobilityWeek.days[dayIndex].main_tour].purpose);
+        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.days[dayIndex].main_type);
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 
@@ -116,7 +116,7 @@ struct SideTourMainActivityUtilityImpl {
         const auto tour_positionRow = TOUR_POSITION_OFFSET + tour_positionCategoryIndex;
 
         const auto tour_numberCategoryIndex = static_cast<std::size_t>((mobilityWeek.tours[tourIndex].ordinal < 3
-        ? mobilityWeek.tours[tourIndex].ordinal : 3u));
+    ? mobilityWeek.tours[tourIndex].ordinal : 3u));
         assert(tour_numberCategoryIndex < TOUR_NUMBER_ROWS);
         const auto tour_numberRow = TOUR_NUMBER_OFFSET + tour_numberCategoryIndex;
 

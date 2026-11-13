@@ -1,5 +1,7 @@
 #pragma once
 #include <array>
+
+#include "choice_config.hpp"
 #include "util/alias_histogram.hpp"
 #include "util/sparse_histogram.hpp"
 #include "util/cumulative_histogram.hpp"
@@ -28,3 +30,17 @@ inline constexpr auto majorActivityDurationHistogramsDenseCumulative = make_cumu
     majorActivityDurationHistograms_counts,
     14, 29, 84, 132, 170, 192, 375, 405, 465, 525, 585, 645, 705, 764
 );
+
+template<fastchoice::HistogramMethod Method>
+constexpr auto selectMajorDurationHistograms() {
+    if constexpr (Method == fastchoice::HistogramMethod::ALIAS) {
+        return majorActivityDurationHistogramsAlias;
+    } else if constexpr (Method == fastchoice::HistogramMethod::SPARSE_CUMULATIVE) {
+        return majorActivityDurationHistogramsSparseCumulative;
+    } else {
+        return majorActivityDurationHistogramsDenseCumulative;
+    }
+}
+
+inline constexpr auto majorActivityDurationHistograms =
+    selectMajorDurationHistograms<fastchoice::major_duration_histogram_method>();

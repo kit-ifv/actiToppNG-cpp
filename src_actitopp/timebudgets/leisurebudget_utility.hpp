@@ -5,7 +5,6 @@
 #include "choice_config.hpp"
 #include "week_routine.hpp"
 #include "activity_plan.hpp"
-#include "cstddef"
 
 #include <array>
 
@@ -65,8 +64,7 @@ struct LeisureTimeBudgetUtilityImpl {
     void utilities(
         float* __restrict out,
         const Person &person,
-        const mobility::MobilityWeek &mobilityWeek,
-        std::size_t dayIndex
+        const mobility::MobilityWeek &mobilityWeek
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
         assert(employmentCategoryIndex < EMPLOYMENT_ROWS);
@@ -76,7 +74,7 @@ struct LeisureTimeBudgetUtilityImpl {
         assert(commute_distanceCategoryIndex < COMMUTE_DISTANCE_ROWS);
         const auto commute_distanceRow = COMMUTE_DISTANCE_OFFSET + commute_distanceCategoryIndex;
 
-        const auto day_leisure_activity_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countActivitiesCategory(dayIndex, ActivityType::LEISURE));
+        const auto day_leisure_activity_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countDaysActivityCategory(ActivityType::LEISURE));
         assert(day_leisure_activity_countCategoryIndex < DAY_LEISURE_ACTIVITY_COUNT_ROWS);
         const auto day_leisure_activity_countRow = DAY_LEISURE_ACTIVITY_COUNT_OFFSET + day_leisure_activity_countCategoryIndex;
 

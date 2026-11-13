@@ -99,7 +99,7 @@ struct MainTourSuccessorAmountUtilityImpl {
         const Person &person,
         const Household &household,
         const WeekRoutine &weekRoutine,
-        const mobility::MobilityWeek &mobilityWeek,
+        const mobility::MobilityDraft &mobilityWeek,
         std::size_t dayIndex
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
@@ -124,7 +124,7 @@ struct MainTourSuccessorAmountUtilityImpl {
         assert(dayCategoryIndex < DAY_ROWS);
         const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.tours[mobilityWeek.days[dayIndex].main_tour].purpose);
+        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.days[dayIndex].main_type);
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 

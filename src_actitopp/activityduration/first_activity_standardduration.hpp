@@ -117,8 +117,8 @@ struct ActivityStandardDurationUtilityImpl {
         const auto activity_typeRow = ACTIVITY_TYPE_OFFSET + activity_typeCategoryIndex;
 
         const auto acts_in_tourCategoryIndex = static_cast<std::size_t>(([](auto n) {
-        return n >= 1 && n <= 4 ? n - 1 : 4u;
-    })(mobilityWeek.tours[tourIndex].activities.size()));
+    return n >= 1 && n <= 4 ? n - 1 : 4u;
+})(mobilityWeek.tours[tourIndex].activityCount()));
         assert(acts_in_tourCategoryIndex < ACTS_IN_TOUR_ROWS);
         const auto acts_in_tourRow = ACTS_IN_TOUR_OFFSET + acts_in_tourCategoryIndex;
 

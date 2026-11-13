@@ -89,7 +89,7 @@ struct OtherTourStarttimeHistogramUtilityImpl {
         const auto is_main_tourRow = IS_MAIN_TOUR_OFFSET + is_main_tourCategoryIndex;
 
         const auto tour_numberCategoryIndex = static_cast<std::size_t>((mobilityWeek.tours[tourIndex].ordinal < 3
-        ? mobilityWeek.tours[tourIndex].ordinal : 3u));
+    ? mobilityWeek.tours[tourIndex].ordinal : 3u));
         assert(tour_numberCategoryIndex < TOUR_NUMBER_ROWS);
         const auto tour_numberRow = TOUR_NUMBER_OFFSET + tour_numberCategoryIndex;
 

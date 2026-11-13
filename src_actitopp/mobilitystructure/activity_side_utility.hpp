@@ -96,10 +96,10 @@ struct SideActivityTypeUtilityImpl {
 
     void utilities(
         float* __restrict out,
-        const mobility::MobilityWeek &mobilityWeek,
+        const mobility::MobilityDraft &mobilityWeek,
         std::size_t dayIndex,
         mobility::Index tourIndex,
-        mobility::Index activityIndex
+        bool isBeforeMain
     ) const {
         const auto dayCategoryIndex = static_cast<std::size_t>(dayIndex);
         assert(dayCategoryIndex < DAY_ROWS);
@@ -109,7 +109,7 @@ struct SideActivityTypeUtilityImpl {
         assert(tour_activity_typeCategoryIndex < TOUR_ACTIVITY_TYPE_ROWS);
         const auto tour_activity_typeRow = TOUR_ACTIVITY_TYPE_OFFSET + tour_activity_typeCategoryIndex;
 
-        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.tours[mobilityWeek.days[dayIndex].main_tour].purpose);
+        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.days[dayIndex].main_type);
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 
@@ -118,13 +118,13 @@ struct SideActivityTypeUtilityImpl {
         assert(tour_positionCategoryIndex < TOUR_POSITION_ROWS);
         const auto tour_positionRow = TOUR_POSITION_OFFSET + tour_positionCategoryIndex;
 
-        const auto activity_before_mainCategoryIndex = activityIndex < mobilityWeek.tours[tourIndex].main_activity;
+        const auto activity_before_mainCategoryIndex = isBeforeMain;
         assert(activity_before_mainCategoryIndex < ACTIVITY_BEFORE_MAIN_ROWS);
         const auto activity_before_mainRow = ACTIVITY_BEFORE_MAIN_OFFSET + activity_before_mainCategoryIndex;
 
         const auto acts_in_tourCategoryIndex = static_cast<std::size_t>(([](auto n) {
-        return n >= 1 && n <= 4 ? n - 1 : 4u;
-    })(mobilityWeek.tours[tourIndex].activities.size()));
+    return n >= 1 && n <= 4 ? n - 1 : 4u;
+})(mobilityWeek.tours[tourIndex].activityCount()));
         assert(acts_in_tourCategoryIndex < ACTS_IN_TOUR_ROWS);
         const auto acts_in_tourRow = ACTS_IN_TOUR_OFFSET + acts_in_tourCategoryIndex;
 

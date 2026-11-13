@@ -7,6 +7,17 @@
 #include "activity_plan.hpp"
 #include "enums/AgeCategory.hpp"
 #include "choice_config.hpp"
+#include "fastchoice/choice_model.hpp"
+#include "histogram_sources/workBudgetHistograms.hpp"
+#include "histogram_sources/educationBudgetHistograms.hpp"
+#include "histogram_sources/transportBudgetHistograms.hpp"
+#include "histogram_sources/leisureBudgetHistograms.hpp"
+#include "histogram_sources/shoppingBudgetHistograms.hpp"
+#include "timebudgets/educationbudget_utility.hpp"
+#include "timebudgets/leisurebudget_utility.hpp"
+#include "timebudgets/shoppingbudget_utility.hpp"
+#include "timebudgets/transportbudget_utility.hpp"
+#include "timebudgets/workbudget_utility.hpp"
 
 namespace mobility {
     struct TimeBudgets {
@@ -88,48 +99,85 @@ namespace mobility {
         ) const;
     };
 
-    template<class BudgetFunctions>
+
     [[nodiscard]] TimeBudgets generate_time_budgets(
         const Person &person,
         const Household &household,
         const WeekRoutine &routine,
-        const MobilityWeek &mobility_week,
-        const BudgetFunctions &functions
+        const MobilityWeek &week
+
     ) {
-        const auto &tracker = mobility_week.tracker;
+        thread_local std::mt19937 rng{std::random_device{}()};
 
-        // The adapter selects a histogram through the utility model,
-        // then samples it using the configured histogram method.
-        const auto select = [&](ActivityType type) -> fastchoice::BudgetSelection {
-            if (tracker.countDays(type) == 0)
-                return {}; // NO_TIME
+        static const auto workModel =
+            make_logit_choice_model(WorkTimeBudgetUtility{});
+        static const auto educationModel =
+            make_logit_choice_model(EducationTimeBudgetUtility{});
+        static const auto leisureModel =
+            make_logit_choice_model(LeisureTimeBudgetUtility{});
+        static const auto shoppingModel =
+            make_logit_choice_model(ShoppingTimeBudgetUtility{});
+        static const auto transportModel =
+            make_logit_choice_model(TransportTimeBudgetUtility{});
 
-            return functions.pick(
-                type,
-                person,
-                household,
-                routine,
-                mobility_week
-            );
-        };
 
-        const auto work = select(ActivityType::WORK);
-        const auto education = select(ActivityType::EDUCATION);
-        const auto leisure = select(ActivityType::LEISURE);
-        const auto shopping = select(ActivityType::SHOPPING);
-        const auto transport = select(ActivityType::TRANSPORT);
+
+        // WORK
+        int workMinutes = 0;
+        int workCategory = 0;
+        if (week.tracker.countDays(ActivityType::WORK) > 0) {
+            const auto index = workModel.select(rng, person, week);
+            workMinutes = workBudgetHistograms[index].sample(rng);
+            workCategory = static_cast<int>(index) + 1;
+        }
+
+        // EDUCATION
+        int educationMinutes = 0;
+        int educationCategory = 0;
+        if (week.tracker.countDays(ActivityType::EDUCATION) > 0) {
+            const auto index = educationModel.select(rng, person, week);
+            educationMinutes = educationBudgetHistograms[index].sample(rng);
+            educationCategory = static_cast<int>(index) + 1;
+        }
+
+        // LEISURE
+        int leisureMinutes = 0;
+        int leisureCategory = 0;
+        if (week.tracker.countDays(ActivityType::LEISURE) > 0) {
+            const auto index = leisureModel.select(rng, person, week);
+            leisureMinutes = leisureBudgetHistograms[index].sample(rng);
+            leisureCategory = static_cast<int>(index) + 1;
+        }
+
+        // SHOPPING
+        int shoppingMinutes = 0;
+        int shoppingCategory = 0;
+        if (week.tracker.countDays(ActivityType::SHOPPING) > 0) {
+            const auto index = shoppingModel.select(rng, person, week);
+            shoppingMinutes = shoppingBudgetHistograms[index].sample(rng);
+            shoppingCategory = static_cast<int>(index) + 1;
+        }
+
+        // TRANSPORT
+        int transportMinutes = 0;
+        int transportCategory = 0;
+        if (week.tracker.countDays(ActivityType::TRANSPORT) > 0) {
+            const auto index = transportModel.select(rng, person, week);
+            transportMinutes = transportBudgetHistograms[index].sample(rng);
+            transportCategory = static_cast<int>(index) + 1;
+        }
 
         return TimeBudgets{
-            .workBudget = work.minutes,
-            .educationBudget = education.minutes,
-            .leisureBudget = leisure.minutes,
-            .shoppingBudget = shopping.minutes,
-            .transportBudget = transport.minutes,
-            .workCategory = work.category,
-            .educationCategory = education.category,
-            .leisureCategory = leisure.category,
-            .shoppingCategory = shopping.category,
-            .transportCategory = transport.category
+            .workBudget = workMinutes,
+            .educationBudget = educationMinutes,
+            .leisureBudget = leisureMinutes,
+            .shoppingBudget = shoppingMinutes,
+            .transportBudget = transportMinutes,
+            .workCategory = workCategory,
+            .educationCategory = educationCategory,
+            .leisureCategory = leisureCategory,
+            .shoppingCategory = shoppingCategory,
+            .transportCategory = transportCategory
         };
     }
 }

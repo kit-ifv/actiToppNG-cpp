@@ -147,6 +147,8 @@ add_executable(actitopp
         src_actitopp/activitystarttime/use_prefered_tour_start.hpp
         src_actitopp/mobilitystructure/activity_side_utility.hpp
         src_actitopp/activitystarttime/start_time_categories.hpp
+        src_actitopp/execution/mobility_decisions.hpp
+        src_actitopp/execution/duration_calculator.hpp
 )
 
 target_include_directories(actitopp PRIVATE

@@ -138,8 +138,8 @@ struct MinorActivityDurationUtilityImpl {
         const auto activity_before_mainRow = ACTIVITY_BEFORE_MAIN_OFFSET + activity_before_mainCategoryIndex;
 
         const auto acts_in_tourCategoryIndex = static_cast<std::size_t>(([](auto n) {
-        return n >= 1 && n <= 4 ? n - 1 : 4u;
-    })(mobilityWeek.tours[tourIndex].activities.size()));
+    return n >= 1 && n <= 4 ? n - 1 : 4u;
+})(mobilityWeek.tours[tourIndex].activityCount()));
         assert(acts_in_tourCategoryIndex < ACTS_IN_TOUR_ROWS);
         const auto acts_in_tourRow = ACTS_IN_TOUR_OFFSET + acts_in_tourCategoryIndex;
 
@@ -163,7 +163,10 @@ struct MinorActivityDurationUtilityImpl {
         assert(average_time_per_activityCategoryIndex < AVERAGE_TIME_PER_ACTIVITY_ROWS);
         const auto average_time_per_activityRow = AVERAGE_TIME_PER_ACTIVITY_OFFSET + average_time_per_activityCategoryIndex;
 
-        const auto duration_mainactCategoryIndex = static_cast<std::size_t>(day.mainActivityDurationCategory);
+        const auto duration_mainactCategoryIndex =
+            static_cast<std::size_t>(
+                mobilityWeek.durationOfMainActivities(dayIndex)
+            );
         assert(duration_mainactCategoryIndex < DURATION_MAINACT_ROWS);
         const auto duration_mainactRow = DURATION_MAINACT_OFFSET + duration_mainactCategoryIndex;
 

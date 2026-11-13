@@ -62,6 +62,12 @@ namespace mobility {
         }
 
         [[nodiscard]]
+        int countDaysActivityCategory(ActivityType type) const noexcept {
+            const int n = countDays(type);
+            return n >= 1 && n <= 6 ? n - 1 : 6;
+        }
+
+        [[nodiscard]]
         int countActivities(std::size_t day, ActivityType type) const noexcept {
             return activitiesPerDay[day][static_cast<std::size_t>(type)];
         }
@@ -99,6 +105,16 @@ namespace mobility {
         Index main_activity = invalid_index;
         ActivityType purpose = ActivityType::HOME;
         Index ordinal = 0; // Position within the day, starting at zero.
+
+        [[nodiscard]]
+        Index activityCount() const noexcept {
+            return activities.size();
+        }
+
+        [[nodiscard]]
+        Index preMainActivityCount() const noexcept {
+            return main_activity - activities.begin;
+        }
     };
 
     struct DayView {
@@ -137,7 +153,10 @@ namespace mobility {
 
             return total;
         }
-
+        [[nodiscard]]
+        ActivityType mainActivityType(std::size_t day) const noexcept {
+            return tours[days[day].main_tour].purpose;
+        }
         [[nodiscard]]
         std::size_t durationOfActivitiesCategory(std::size_t dayIndex) const noexcept {
             const int minutes = durationOfActivities(dayIndex);
@@ -165,7 +184,17 @@ namespace mobility {
                        ? static_cast<std::size_t>(hour - 12)
                        : 7; // OTHER
         }
+        [[nodiscard]]
+        int durationOfMainActivities(std::size_t dayIndex) const {
+            const auto& day = days[dayIndex];
 
+            int total = 0;
+            for (Index t = day.tours.begin; t < day.tours.end; ++t) {
+                const auto& tour = tours[t];
+                total += activities[tour.main_activity].duration;
+            }
+            return total;
+        }
         [[nodiscard]]
         int durationOfTour(const Index tourIndex) const noexcept {
             const auto &tour = tours[tourIndex];
@@ -241,9 +270,20 @@ namespace mobility {
 
     // Only cheap counts/identities are retained while making structural choices.
     struct TourDraft {
-        ActivityType main_type = ActivityType::HOME;
+        ActivityType purpose = ActivityType::HOME;
         Index predecessors = 0;
         Index successors = 0;
+        Index ordinal = 0;
+
+        [[nodiscard]]
+        Index activityCount() const noexcept {
+            return predecessors + 1 + successors;
+        }
+
+        [[nodiscard]]
+        Index preMainActivityCount() const noexcept {
+            return predecessors;
+        }
     };
 
     struct DayDraft {
@@ -262,6 +302,11 @@ namespace mobility {
         std::array<DayDraft, 7> days{};
         std::vector<TourDraft> tours;
         ActivityTracker tracker;
+
+        [[nodiscard]]
+        ActivityType mainActivityType(std::size_t day) const noexcept {
+            return days[day].main_type;
+        }
     };
 
 
@@ -439,7 +484,10 @@ namespace mobility {
                         draft.tracker.record(d, type);
                     }
 
-                    draft.tours.push_back(TourDraft{type}); // Rememeber to also push back the main tour
+                    draft.tours.push_back(TourDraft{
+                        .purpose = type,
+                        .ordinal = ordinal
+                    }); // Rememeber to also push back the main tour
                 }
             }
             /* This feels weird, using twice the same logic to determine begin & end works, but needs the insight
@@ -519,7 +567,7 @@ namespace mobility {
                     view.activities.begin =
                             static_cast<Index>(result.activities.size());
                     view.ordinal = t - day.tours.begin;
-                    view.purpose = tour.main_type;
+                    view.purpose = tour.purpose;
 
                     // Predecessor activities
                     for (Index i = 0; i < tour.predecessors; ++i) {
@@ -530,7 +578,7 @@ namespace mobility {
                     view.main_activity =
                             static_cast<Index>(result.activities.size());
 
-                    result.activities.push_back(Activity{tour.main_type});
+                    result.activities.push_back(Activity{tour.purpose});
 
                     // Successor activities
                     for (Index i = 0; i < tour.successors; ++i) {

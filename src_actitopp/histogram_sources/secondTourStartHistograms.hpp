@@ -1,5 +1,7 @@
 #pragma once
 #include <array>
+
+#include "choice_config.hpp"
 #include "util/alias_histogram.hpp"
 #include "util/sparse_histogram.hpp"
 #include "util/cumulative_histogram.hpp"
@@ -28,3 +30,17 @@ inline constexpr auto secondTourStartHistogramsDenseCumulative = make_cumulative
     secondTourStartHistograms_counts,
     146, 266, 421, 541, 601, 661, 721, 781, 841, 901
 );
+
+template<fastchoice::HistogramMethod Method>
+constexpr auto selectSecondTourHistograms() {
+    if constexpr (Method == fastchoice::HistogramMethod::ALIAS) {
+        return secondTourStartHistogramsAlias;
+    } else if constexpr (Method == fastchoice::HistogramMethod::SPARSE_CUMULATIVE) {
+        return secondTourStartHistogramsSparseCumulative;
+    } else {
+        return secondTourStartHistogramsDenseCumulative;
+    }
+}
+
+inline constexpr auto secondTourstartHistograms =
+    selectSecondTourHistograms<fastchoice::second_tourstart_histogram_method>();

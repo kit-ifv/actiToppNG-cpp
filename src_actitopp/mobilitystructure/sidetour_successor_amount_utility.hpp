@@ -83,7 +83,7 @@ struct SideTourSuccessorAmountUtilityImpl {
         float* __restrict out,
         const Person &person,
         const WeekRoutine &weekRoutine,
-        const mobility::MobilityWeek &mobilityWeek,
+        const mobility::MobilityDraft &mobilityWeek,
         std::size_t dayIndex,
         mobility::Index tourIndex
     ) const {
@@ -111,9 +111,8 @@ struct SideTourSuccessorAmountUtilityImpl {
         const auto num_tours_in_dayRow = NUM_TOURS_IN_DAY_OFFSET + num_tours_in_dayCategoryIndex;
 
         const auto num_act_before_main_actCategoryIndex = static_cast<std::size_t>(([](auto n) {
-        return n >= 1 && n <= 3 ? n - 1 : 3u;
-    })(mobilityWeek.tours[tourIndex].main_activity
-       - mobilityWeek.tours[tourIndex].activities.begin));
+    return n >= 1 && n <= 3 ? n - 1 : 3u;
+})(mobilityWeek.tours[tourIndex].preMainActivityCount()));
         assert(num_act_before_main_actCategoryIndex < NUM_ACT_BEFORE_MAIN_ACT_ROWS);
         const auto num_act_before_main_actRow = NUM_ACT_BEFORE_MAIN_ACT_OFFSET + num_act_before_main_actCategoryIndex;
 

@@ -9,6 +9,7 @@
 #include "activity_plan.hpp"
 #include "activity_plan_budgets.hpp"
 #include "week_routine.hpp"
+#include "execution/duration_calculator.hpp"
 
 namespace mobility {
     struct DurationBounds {
@@ -55,126 +56,156 @@ namespace mobility {
             return selected;
         }
     };
+inline void assign_main_duration(
+    const Person& person,
+    const Household& household,
+    const WeekRoutine& routine,
+    DurationCalculator& functions,
+    const TimeBudgets& budgets,
+    MobilityWeek& week,
+    std::size_t day,
+    Index tourIndex,
+    bool lead,
+    StickyDurationState& state
+) {
+    static const auto leadModel =
+        make_logit_choice_model(LeadActivityDurationUtility{});
+    static const auto majorModel =
+        make_logit_choice_model(MajorActivityDurationUtility{});
 
-    template<class DurationCalculator>
-    void generate_durations(
+    const Index activityIndex = week.tours[tourIndex].main_activity;
+    auto& activity = week.activities[activityIndex];
+
+    const auto bounds = functions.bounds(
+        person, household, routine, budgets,
+        week, day, tourIndex, activityIndex
+    );
+
+    if (bounds.empty()) {
+        activity.duration = 1;
+        return;
+    }
+
+    const auto type = activity.type;
+    const bool fixedType =
+        type == ActivityType::WORK ||
+        type == ActivityType::EDUCATION;
+
+    const bool eligible =
+        fixedType &&
+        functions.use_standard_duration(
+            person, routine, week,
+            day, tourIndex, activityIndex, budgets
+        ) &&
+        functions.budget_fits(
+            budgets, week, day, tourIndex, activityIndex, bounds
+        );
+
+    auto& cached = state.previous[static_cast<std::size_t>(type)];
+
+    int duration;
+
+    if (eligible && cached && bounds.contains(*cached) &&
+        functions.reuse_previous()) {
+        duration = *cached;
+    } else {
+        if (lead) {
+            const auto category = leadModel.select(
+                functions.rng, person, week,
+                day, tourIndex, activityIndex, budgets
+            );
+
+            duration = leadActivityDurationHistograms[category]
+            .sample(functions.rng, bounds.min, bounds.max);
+        } else {
+            const auto category = majorModel.select(
+                functions.rng, person, week,
+                day, tourIndex, activityIndex, budgets
+            );
+
+            duration = majorActivityDurationHistograms[category]
+            .sample(functions.rng, bounds.min, bounds.max);
+        }
+
+        if (eligible)
+            cached = duration;
+    }
+
+    assert(bounds.contains(duration));
+    activity.duration = static_cast<std::uint16_t>(duration);
+}
+    inline void generate_durations(
         const Person &person,
         const Household &household,
         const WeekRoutine &routine,
         DurationCalculator &functions,
         const TimeBudgets &budgets,
-        MobilityWeek &mobility_week
+        MobilityWeek &week
     ) {
+        static const auto minorModel =
+                make_logit_choice_model(MinorActivityDurationUtility{});
+
         StickyDurationState leadState;
         StickyDurationState majorState;
 
-        auto assignMain = [&](std::size_t d, Index t, bool first) {
-            const auto &tour = mobility_week.tours[t];
-            auto &activity = mobility_week.activities[tour.main_activity];
-
-            const auto bounds = functions.bounds(
-                person, household, routine, budgets,
-                mobility_week, d, t, tour.main_activity
-            );
-
-            const auto type = activity.type;
-
-            // Kotlin: standard durations apply to WORK and EDUCATION.
-            const bool fixedType =
-                    type == ActivityType::WORK ||
-                    type == ActivityType::EDUCATION;
-
-            const bool eligible =
-                    fixedType &&
-                    functions.use_standard_duration(
-                        person, routine, mobility_week,
-                        d, t, tour.main_activity
-                    ) &&
-                    functions.budget_fits(
-                        budgets, mobility_week, d, t, tour.main_activity,
-                        bounds
-                    );
-
-            if (bounds.empty()) {
-                activity.duration = 1;
-                return;
-            }
-
-            auto &state = first ? leadState : majorState;
-
-            // Histogram selection differs between lead and major activities.
-            auto sampler = [&]() {
-                return first
-                           ? functions.sample_lead(
-                               type, bounds, person, routine, mobility_week, d, t
-                           )
-                           : functions.sample_major(
-                               type, bounds, person, routine, mobility_week, d, t
-                           );
-            };
-
-            const auto index = static_cast<std::size_t>(type);
-            auto &cached = state.previous[index];
-
-            int duration;
-
-            if (eligible && cached && bounds.contains(*cached) &&
-                functions.reuse_previous()) {
-                duration = *cached;
-            } else {
-                duration = sampler();
-                if (eligible)
-                    cached = duration;
-            }
-
-            assert(bounds.contains(duration));
-            activity.duration = static_cast<std::uint16_t>(duration);
-        };
-
-        // Pass 1: first tour's main activity on every mobile day.
+        // Pass 1: Lead activities
         for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = mobility_week.days[d];
+            const auto &day = week.days[d];
             if (!day.mobile()) continue;
 
-            assignMain(d, day.tours.begin, true);
+            assign_main_duration(
+                person, household, routine, functions, budgets,
+                week, d, day.tours.begin, true, leadState
+            );
         }
 
-        // Pass 2: main activities of all remaining tours.
+        // Pass 2: Other main activities
         for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = mobility_week.days[d];
+            const auto &day = week.days[d];
 
             for (Index t = day.tours.begin + (day.mobile() ? 1 : 0);
                  t < day.tours.end; ++t) {
-                assignMain(d, t, false);
+                assign_main_duration(
+                    person, household, routine, functions, budgets,
+                    week, d, t, false, majorState
+                );
             }
         }
 
-        // Pass 3: all minor activities, chronologically.
+        // Pass 3: Minor activities
         for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = mobility_week.days[d];
+            const auto &day = week.days[d];
 
             for (Index t = day.tours.begin; t < day.tours.end; ++t) {
-                const auto &tour = mobility_week.tours[t];
+                const auto &tour = week.tours[t];
 
                 for (Index a = tour.activities.begin;
                      a < tour.activities.end; ++a) {
                     if (a == tour.main_activity) continue;
 
+                    auto &activity = week.activities[a];
+
                     const auto bounds = functions.bounds(
                         person, household, routine, budgets,
-                        mobility_week, d, t, a
+                        week, d, t, a
                     );
 
-                    const int duration = bounds.empty()
-                                             ? 1
-                                             : functions.sample_minor(
-                                                 mobility_week.activities[a].type,
-                                                 bounds, person, routine, mobility_week, d, t, a
-                                             );
+                    if (bounds.empty()) {
+                        activity.duration = 1;
+                        continue;
+                    }
 
-                    assert(bounds.empty() || bounds.contains(duration));
+                    const auto category = minorModel.select(
+                        functions.rng, week, d, t, a, budgets
+                    );
 
-                    mobility_week.activities[a].duration =
+                    const int duration =
+                            minorActivityDurationHistograms[category]
+                    .sample(functions.rng, bounds.min, bounds.max);
+
+                    assert(bounds.contains(duration));
+
+                    activity.duration =
                             static_cast<std::uint16_t>(duration);
                 }
             }

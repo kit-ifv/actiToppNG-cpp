@@ -77,7 +77,7 @@ struct SideTourPrecursorUtilityImpl {
         float* __restrict out,
         const Person &person,
         const WeekRoutine &weekRoutine,
-        const mobility::MobilityWeek &mobilityWeek,
+        const mobility::MobilityDraft &mobilityWeek,
         std::size_t dayIndex,
         mobility::Index tourIndex
     ) const {

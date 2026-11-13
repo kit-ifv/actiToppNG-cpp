@@ -8,6 +8,8 @@
 #include "activity_plan.hpp"
 #include "week_routine.hpp"
 #include "enums/AgeCategory.hpp"
+#include "histogram_sources/educationBudgetHistograms.hpp"
+#include "histogram_sources/transportBudgetHistograms.hpp"
 #include "histogram_sources/workBudgetHistograms.hpp"
 #include "util/alias_histogram.hpp"
 #include "util/histogram.hpp"
@@ -198,4 +200,13 @@ TEST(WorkHistograms, AreIdentical) {
         ]) - 1
     == workBudgetHistograms_elements.back()
 );
+}
+
+TEST(TransportHisgorams, Works) {
+    const auto x = transportBudgetHistograms;
+    const auto y = educationBudgetHistograms;
+    std::mt19937 rng{12345};
+    EXPECT_EQ(86, x[1].sample(rng));
+    EXPECT_EQ(1086, y[1].sample(rng));
+
 }

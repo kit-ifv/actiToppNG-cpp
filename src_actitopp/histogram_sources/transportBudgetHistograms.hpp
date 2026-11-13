@@ -1,5 +1,7 @@
 #pragma once
 #include <array>
+
+#include "choice_config.hpp"
 #include "util/alias_histogram.hpp"
 #include "util/sparse_histogram.hpp"
 #include "util/cumulative_histogram.hpp"
@@ -28,3 +30,17 @@ inline constexpr auto transportBudgetHistogramsDenseCumulative = make_cumulative
     transportBudgetHistograms_counts,
     59, 119, 236
 );
+
+template<fastchoice::HistogramMethod Method>
+constexpr auto selectTransportBudgetHistograms() {
+    if constexpr (Method == fastchoice::HistogramMethod::ALIAS) {
+        return transportBudgetHistogramsAlias;
+    } else if constexpr (Method == fastchoice::HistogramMethod::SPARSE_CUMULATIVE) {
+        return transportBudgetHistogramsSparseCumulative;
+    } else {
+        return transportBudgetHistogramsDenseCumulative;
+    }
+}
+
+inline constexpr auto transportBudgetHistograms =
+    selectTransportBudgetHistograms<fastchoice::budget_histogram_method>();
