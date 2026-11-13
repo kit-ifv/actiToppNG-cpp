@@ -7,6 +7,7 @@
 #include <cstdint>
 
 
+
 /*
  *  Start a list of all the choice models that use this classification, so that later
  *  changes can be tracked and registered:
@@ -93,7 +94,19 @@ enum class ActivityType : std::uint8_t {
     TRANSPORT = 3,
     HOME = 4,
     EDUCATION = 5,
+    UNASSIGNED = 6
 };
+
+constexpr int defaultActivityTime(ActivityType type) {
+    switch (type) {
+        case ActivityType::EDUCATION: return 340;
+        case ActivityType::LEISURE:   return 130;
+        case ActivityType::SHOPPING:  return 41;
+        case ActivityType::TRANSPORT: return 15;
+        case ActivityType::WORK:      return 472;
+        default:                      return 278;
+    }
+}
 
 enum class PositionCategory : std::uint8_t {
     BEFORE = 0,
@@ -212,6 +225,7 @@ enum class DurationActInTour: std::uint8_t {
     dur6bis8std,
     dur8bis10std,
     dur10bis12std,
+    OTHER,
 };
 
 enum class NumberActivitiesBeforeMainActivity: std::uint8_t {

@@ -228,6 +228,8 @@ struct WeekRoutine {
     int averageAmountOfActivities = 0;
 
     explicit WeekRoutine(const Person& person, const Household& household);
+
+    WeekRoutine() = default;
 };
 // Kotlin: person.maxCommute.let {
 //     if (it < 0) -1 else if (it <= 5.0) 1 else if (it > 50) 2 else -1 }

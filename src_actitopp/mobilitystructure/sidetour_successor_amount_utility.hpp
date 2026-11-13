@@ -1,132 +1,142 @@
-//
-// Created by fi7528 on 02.11.2026.
-//
-
-#ifndef FASTCHOICEMODEL_SIDETOUR_SUCCESSOR_AMOUNT_UTILITY_HPP
-#define FASTCHOICEMODEL_SIDETOUR_SUCCESSOR_AMOUNT_UTILITY_HPP
-#include <cstdio>
-
+#pragma once
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include "choice_config.hpp"
 #include "week_routine.hpp"
-inline constexpr std::array<float, 40 * 6> mainTourSuccessorAmountWeights = {
-    0.0f, 0.5789f, 0.1936f, -0.8203f, -2.2168f, -3.6532f, // 0 base,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 1 employment FULLTIME (else -> 0.0),
-    0.0f, 0.0113f, 0.2043f, 0.4412f, 0.4129f, 1.3211f, // 2 employment ANY_PARTTIME,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 3 employment NOT_EARNING (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 4 employment VOCATIONAL (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 5 employment RETIRED (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 6 employment STUDENT (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 7 employment OTHER (else -> 0.0),
-    0.0f, 0.95f, 1.011f, 0.8873f, 0.395f, 0.6101f, // 8 mainActivity WORK,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 9 mainActivity LEISURE (else -> 0.0),
-    0.0f, 0.4203f, 0.4252f, 0.4632f, 0.3248f, -0.3265f, // 10 mainActivity SHOPPING,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 11 mainActivity TRANSPORT (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 12 mainActivity HOME (else -> 0.0),
-    0.0f, 1.4834f, 1.5312f, 1.5317f, 1.4755f, 1.9014f, // 13 mainActivity EDUCATION,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 14 weekday MONDAY (else -> 0.0, reference),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 15 weekday TUESDAY (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 16 weekday WEDNESDAY (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 17 weekday THURSDAY (else -> 0.0),
-    0.0f, 0.2256f, 0.4964f, 0.5957f, 0.6611f, 1.0038f, // 18 weekday FRIDAY,
-    0.0f, -0.2637f, -0.585f, -1.402f, -0.8942f, -0.2701f, // 19 weekday SATURDAY,
-    0.0f, -0.672f, -1.4555f, -2.718f, -3.0416f, -10.1743f, // 20 weekday SUNDAY,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 21 age 10To17 (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 22 age 18To25 (else -> 0.0),
-    0.0f, 0.0471f, 0.1015f, 0.1765f, -0.2819f, 0.2141f, // 23 age 26To35,
-    0.0f, 0.0792f, 0.2735f, 0.4615f, 0.4303f, 0.0606f, // 24 age 36To50,
-    0.0f, 0.019f, 0.101f, 0.0616f, -0.0365f, 0.3266f, // 25 age 51to60,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 26 age 61to70 (else -> 0.0),
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 27 age OTHER (else -> 0.0),
-    0.0f, -0.0108f, -0.1302f, -0.2589f, -0.2239f, -0.358f, // 28 area CONURBATION,
-    0.0f, -0.1101f, -0.2701f, -0.2546f, -0.1855f, 0.8252f, // 29 area RURAL,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 30 area OTHER (else -> 0.0),
-    0.0f, 0.0136f, 0.0763f, 0.0703f, 0.09f, -0.2729f, // 31 amountOfPKW (household.numberOfCars),
-    0.0f, -1.0145f, -1.5397f, -1.7337f, -1.7013f, -1.6136f, // 32 amountOfToursBeforeMainAct,
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 33 commute UNKNOWN (else -> 0.0),
-    0.0f, 0.079f, 0.1619f, 0.2061f, 0.4319f, 0.4168f, // 34 commute IN_0_TO_5KM,
-    0.0f, -0.0652f, -0.0894f, -0.2747f, 0.9286f, 1.2476f, // 35 commute OVER_50KM,
-    0.0f, -3.0086f, -5.9799f, -10.2485f, -16.9995f, -15.7495f, // 36 averageAmountOfToursIs1,
-    0.0f, -1.3333f, -2.5788f, -3.7658f, -4.8098f, -5.2465f, // 37 averageAmountOfToursIs2,
-    0.0f, -0.1752f, -0.3761f, -0.5696f, -0.337f, -1.2471f, // 38 previousDayHas0TourAfterMainAct,
-    0.0f, -0.0343f, -0.156f, -0.3298f, -0.5268f, -0.9772f, // 39 previousDayHas1TourAfterMainAct,
+#include "activity_plan.hpp"
+#include "cstddef"
+
+#include <array>
+
+inline constexpr std::array<float, 216> SideTourSuccessorAmountUtilityPackedWeights{
+    0.0f, -2.0784f, -3.1018f, -4.2932f, -5.1109f, -6.0107f, // 0 | BASE: 0
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 1 | AGE: 0
+    0.0f, 0.2687f, 0.2799f, 0.3258f, 0.0873f, 0.0975f, // 2 | AGE: 1
+    0.0f, 0.2687f, 0.2799f, 0.3258f, 0.0873f, 0.0975f, // 3 | AGE: 2
+    0.0f, 0.1531f, 0.177f, 0.2295f, -0.0376f, 0.0277f, // 4 | AGE: 3
+    0.0f, 0.1606f, 0.2119f, 0.31f, -0.1265f, 0.045f, // 5 | AGE: 4
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 6 | AGE: 5
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 7 | AGE: 6
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 8 | DAY: 0
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 9 | DAY: 1
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 10 | DAY: 2
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 11 | DAY: 3
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 12 | DAY: 4
+    0.0f, -0.3161f, -0.4062f, -0.6776f, -0.5851f, -0.5867f, // 13 | DAY: 5
+    0.0f, -0.6726f, -0.9829f, -1.1956f, -1.4169f, -1.6875f, // 14 | DAY: 6
+    0.0f, 0.5193f, 0.8456f, 0.9072f, 1.1357f, 1.0696f, // 15 | TOUR_ACTIVITY_TYPE: 0
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 16 | TOUR_ACTIVITY_TYPE: 1
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 17 | TOUR_ACTIVITY_TYPE: 2
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 18 | TOUR_ACTIVITY_TYPE: 3
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 19 | TOUR_ACTIVITY_TYPE: 4
+    0.0f, 0.0403f, 0.564f, 0.4734f, 0.9179f, 0.7483f, // 20 | TOUR_ACTIVITY_TYPE: 5
+    0.0f, -0.5151f, -0.8201f, -1.0606f, -1.1327f, -1.0865f, // 21 | TOUR_POSITION: 0
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 22 | TOUR_POSITION: 1
+    0.0f, -0.723f, -1.4016f, -1.4953f, -1.5191f, -1.388f, // 23 | TOUR_POSITION: 2
+    0.0f, 1.2483f, 1.8677f, 2.4447f, 2.9222f, 3.6449f, // 24 | NUM_TOURS_IN_DAY: 0
+    0.0f, 0.5485f, 0.8603f, 1.049f, 1.4016f, 1.7386f, // 25 | NUM_TOURS_IN_DAY: 1
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 26 | NUM_TOURS_IN_DAY: 2
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 27 | NUM_TOURS_IN_DAY: 3
+    0.0f, 0.8519f, 0.4102f, 0.5124f, 0.3907f, 0.3098f, // 28 | NUM_ACT_BEFORE_MAIN_ACT: 0
+    0.0f, 0.4943f, 0.191f, 0.1081f, -0.0821f, 0.2972f, // 29 | NUM_ACT_BEFORE_MAIN_ACT: 1
+    0.0f, 0.3991f, 0.1471f, 0.0437f, 0.0576f, 0.3875f, // 30 | NUM_ACT_BEFORE_MAIN_ACT: 2
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 31 | NUM_ACT_BEFORE_MAIN_ACT: 3
+    0.0f, -2.6058f, -5.0522f, -16.282f, -16.6839f, -16.8479f, // 32 | AVG_NUM_ACT: 0
+    0.0f, -1.1583f, -2.3127f, -3.3737f, -4.5298f, -6.0334f, // 33 | AVG_NUM_ACT: 1
+    0.0f, -0.463f, -0.8452f, -1.2953f, -1.8738f, -2.6684f, // 34 | AVG_NUM_ACT: 2
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f // 35 | AVG_NUM_ACT: 3
 };
 
 
-struct MainTourSuccessorAmountUtility {
+inline constexpr auto SideTourSuccessorAmountUtilitySimdWeights = fastchoice::pad_weights<8, 6>(SideTourSuccessorAmountUtilityPackedWeights);
+
+template<bool Padded>
+struct SideTourSuccessorAmountUtilityImpl {
     static constexpr std::size_t alternative_count = 6;
+    static constexpr std::size_t padded_alternative_count = 8;
+    static constexpr std::size_t row_count = 36;
+    static constexpr std::size_t category_count = 7;
+    static constexpr std::size_t stride = Padded ? padded_alternative_count : alternative_count;
+    static constexpr std::size_t output_size = stride;
 
-    static constexpr std::size_t EMPLOYMENT_OFFSET = 1;
-    static constexpr std::size_t MAIN_ACTIVITY_OFFSET = 8;
-    static constexpr std::size_t WEEKDAY_OFFSET = 14;
-    static constexpr std::size_t AGE_OFFSET = 21;
-    static constexpr std::size_t AREA_OFFSET = 28;
-    static constexpr std::size_t PKW_ROW = 31;
-    static constexpr std::size_t TOURS_BEFORE_ROW = 32;
-    static constexpr std::size_t COMMUTE_OFFSET = 33;
-    static constexpr std::size_t TOURS_IS_1_ROW = 36;
-    static constexpr std::size_t TOURS_IS_2_ROW = 37;
-    static constexpr std::size_t PREV_DAY_0_AFTER_ROW = 38;
-    static constexpr std::size_t PREV_DAY_1_AFTER_ROW = 39;
-
-    // Supplied externally, already flattened and ordered.
-    const float *__restrict weights;
+    static constexpr std::size_t BASE_OFFSET = 0;
+    static constexpr std::size_t BASE_ROWS = 1;
+    static constexpr std::size_t AGE_OFFSET = 1;
+    static constexpr std::size_t AGE_ROWS = 7;
+    static constexpr std::size_t DAY_OFFSET = 8;
+    static constexpr std::size_t DAY_ROWS = 7;
+    static constexpr std::size_t TOUR_ACTIVITY_TYPE_OFFSET = 15;
+    static constexpr std::size_t TOUR_ACTIVITY_TYPE_ROWS = 6;
+    static constexpr std::size_t TOUR_POSITION_OFFSET = 21;
+    static constexpr std::size_t TOUR_POSITION_ROWS = 3;
+    static constexpr std::size_t NUM_TOURS_IN_DAY_OFFSET = 24;
+    static constexpr std::size_t NUM_TOURS_IN_DAY_ROWS = 4;
+    static constexpr std::size_t NUM_ACT_BEFORE_MAIN_ACT_OFFSET = 28;
+    static constexpr std::size_t NUM_ACT_BEFORE_MAIN_ACT_ROWS = 4;
+    static constexpr std::size_t AVG_NUM_ACT_OFFSET = 32;
+    static constexpr std::size_t AVG_NUM_ACT_ROWS = 4;
+    const float* __restrict weights =
+        Padded ? SideTourSuccessorAmountUtilitySimdWeights.data() : SideTourSuccessorAmountUtilityPackedWeights.data();
 
     void utilities(
-        float *__restrict out,
+        float* __restrict out,
         const Person &person,
-        const Household &household,
         const WeekRoutine &weekRoutine,
-        const Weekday weekday,
-        const ActivityType dayMainActivity,
-        const int amountOfBeforeTours,
-        const int previousDayNumAftertour
+        const mobility::MobilityWeek &mobilityWeek,
+        std::size_t dayIndex,
+        mobility::Index tourIndex
     ) const {
-        constexpr std::size_t N = alternative_count;
+        const auto ageCategoryIndex = static_cast<std::size_t>(person.age_category);
+        assert(ageCategoryIndex < AGE_ROWS);
+        const auto ageRow = AGE_OFFSET + ageCategoryIndex;
 
-        const auto employment_category =
-                static_cast<std::size_t>(person.employment_category);
-        const auto age_category =
-                static_cast<std::size_t>(person.age_category);
-        const auto area_category =
-                static_cast<std::size_t>(household.area_category);
-        const auto commute_category =
-                static_cast<std::size_t>(commuteDistanceCategory(person));
+        const auto dayCategoryIndex = static_cast<std::size_t>(dayIndex);
+        assert(dayCategoryIndex < DAY_ROWS);
+        const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const std::size_t empRow = EMPLOYMENT_OFFSET + employment_category;
-        const std::size_t mainActRow = MAIN_ACTIVITY_OFFSET + static_cast<std::size_t>(dayMainActivity);
-        const std::size_t weekdayRow = WEEKDAY_OFFSET + static_cast<std::size_t>(weekday);
-        const std::size_t ageRow = AGE_OFFSET + age_category;
-        const std::size_t areaRow = AREA_OFFSET + area_category;
-        const std::size_t commuteRow = COMMUTE_OFFSET + commute_category;
-        const float amountPKW =
-                static_cast<float>(household.numberOfCars);
-        const float toursIs1 =
-                weekRoutine.averageAmountOfTours == 1 ? 1.0f : 0.0f;
-        const float toursIs2 =
-                weekRoutine.averageAmountOfTours == 2 ? 1.0f : 0.0f;
-        const float prevDay0 =
-                previousDayNumAftertour == 0 ? 1.0f : 0.0f;
-        const float prevDay1 =
-                previousDayNumAftertour == 1 ? 1.0f : 0.0f;
+        const auto tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.tours[tourIndex].purpose);
+        assert(tour_activity_typeCategoryIndex < TOUR_ACTIVITY_TYPE_ROWS);
+        const auto tour_activity_typeRow = TOUR_ACTIVITY_TYPE_OFFSET + tour_activity_typeCategoryIndex;
 
-        out[0] = 0.0f; // option 0 (Kotlin: option(0) { 0.0 })
-        for (std::size_t a = 1; a < N; ++a) {
+        const auto tour_positionCategoryIndex = static_cast<std::size_t>((tourIndex < mobilityWeek.days[dayIndex].main_tour ? 0u :
+        tourIndex > mobilityWeek.days[dayIndex].main_tour ? 2u : 1u));
+        assert(tour_positionCategoryIndex < TOUR_POSITION_ROWS);
+        const auto tour_positionRow = TOUR_POSITION_OFFSET + tour_positionCategoryIndex;
+
+        const auto num_tours_in_dayCategoryIndex = static_cast<std::size_t>(([](auto n) {
+        return n >= 1 && n <= 3 ? n - 1 : 3u;
+    })(mobilityWeek.days[dayIndex].tours.size()));
+        assert(num_tours_in_dayCategoryIndex < NUM_TOURS_IN_DAY_ROWS);
+        const auto num_tours_in_dayRow = NUM_TOURS_IN_DAY_OFFSET + num_tours_in_dayCategoryIndex;
+
+        const auto num_act_before_main_actCategoryIndex = static_cast<std::size_t>(([](auto n) {
+        return n >= 1 && n <= 3 ? n - 1 : 3u;
+    })(mobilityWeek.tours[tourIndex].main_activity
+       - mobilityWeek.tours[tourIndex].activities.begin));
+        assert(num_act_before_main_actCategoryIndex < NUM_ACT_BEFORE_MAIN_ACT_ROWS);
+        const auto num_act_before_main_actRow = NUM_ACT_BEFORE_MAIN_ACT_OFFSET + num_act_before_main_actCategoryIndex;
+
+        const auto avg_num_actCategoryIndex = static_cast<std::size_t>((weekRoutine.averageAmountOfActivities >= 1 &&
+        weekRoutine.averageAmountOfActivities <= 3
+        ? static_cast<unsigned>(weekRoutine.averageAmountOfActivities - 1)
+        : 3u));
+        assert(avg_num_actCategoryIndex < AVG_NUM_ACT_ROWS);
+        const auto avg_num_actRow = AVG_NUM_ACT_OFFSET + avg_num_actCategoryIndex;
+
+
+        for (std::size_t a = 0; a < stride; ++a) {
             out[a] =
-                    weights[a]
-                    + weights[empRow * N + a]
-                    + weights[mainActRow * N + a]
-                    + weights[weekdayRow * N + a]
-                    + weights[ageRow * N + a]
-                    + weights[areaRow * N + a]
-                    + amountPKW * weights[PKW_ROW * N + a]
-                    + amountOfBeforeTours * weights[TOURS_BEFORE_ROW * N + a]
-                    + weights[commuteRow * N + a]
-                    + toursIs1 * weights[TOURS_IS_1_ROW * N + a]
-                    + toursIs2 * weights[TOURS_IS_2_ROW * N + a]
-                    + prevDay0 * weights[PREV_DAY_0_AFTER_ROW * N + a]
-                    + prevDay1 * weights[PREV_DAY_1_AFTER_ROW * N + a];
+                  weights[BASE_OFFSET * stride + a]
+                + weights[ageRow * stride + a]
+                + weights[dayRow * stride + a]
+                + weights[tour_activity_typeRow * stride + a]
+                + weights[tour_positionRow * stride + a]
+                + weights[num_tours_in_dayRow * stride + a]
+                + weights[num_act_before_main_actRow * stride + a]
+                + weights[avg_num_actRow * stride + a];
         }
     }
 };
 
-
-#endif //FASTCHOICEMODEL_SIDETOUR_SUCCESSOR_AMOUNT_UTILITY_HPP
+using SideTourSuccessorAmountUtility = SideTourSuccessorAmountUtilityImpl<fastchoice::simd_padding>;

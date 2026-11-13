@@ -44,6 +44,23 @@ namespace fastchoice {
         return padded;
     }
 
+    enum class HistogramMethod : std::uint8_t {
+        ALIAS,
+        SPARSE_CUMULATIVE,
+        DENSE_CUMULATIVE
+    };
+
+    struct HistogramConfig {
+        HistogramMethod budget = HistogramMethod::ALIAS;
+        HistogramMethod duration = HistogramMethod::ALIAS;
+        HistogramMethod startTime = HistogramMethod::SPARSE_CUMULATIVE;
+    };
+
+    struct BudgetSelection {
+        int minutes = 0;
+        int category = 0; // 1-based histogram index; 0 = no selection
+    };
+
 } // namespace fastchoice
 
 #endif

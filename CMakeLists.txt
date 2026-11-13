@@ -55,12 +55,8 @@ add_executable(bench
 
 target_link_libraries(bench PRIVATE fastchoice)
 
-add_executable(choice_test
-        tests/test_choice.cpp
-)
 add_executable(benchmark2
         benchmark.cpp
-        src_actitopp/enums.cpp
 )
 
 target_include_directories(benchmark2 PRIVATE
@@ -68,7 +64,7 @@ target_include_directories(benchmark2 PRIVATE
 )
 
 target_link_libraries(benchmark2 PRIVATE fastchoice)
-target_link_libraries(choice_test PRIVATE fastchoice)
+
 
 # ==========================================
 # Compiler optimizations
@@ -80,7 +76,6 @@ if(MSVC)
             gumbel
             benchmark
             bench
-            choice_test
             benchmark2
     )
         target_compile_options(${target} PRIVATE
@@ -93,7 +88,6 @@ if(MSVC)
 endif()
 add_executable(actitopp
         src_actitopp/week_routine.cpp
-        src_actitopp/enums.cpp
         src_actitopp/weekroutine/education_days_utility.hpp
         src_actitopp/enums/AgeCategory.hpp
         src_actitopp/weekroutine/leisure_days_utility.hpp
@@ -107,7 +101,6 @@ add_executable(actitopp
         src_actitopp/mobilitystructure/maintour_precursoramount_utility.hpp
         src_actitopp/mobilitystructure/maintour_successoramount_utility.hpp
         src_actitopp/mobilitystructure/activity_tourmain_utility.hpp
-        src_actitopp/mobilitystructure/activity_side_utililty.hpp
         src_actitopp/mobilitystructure/sidetour_precursor_amount_utility.hpp
         src_actitopp/mobilitystructure/sidetour_successor_amount_utility.hpp
         src_actitopp/timebudgets/workbudget_utility.hpp
@@ -141,9 +134,19 @@ add_executable(actitopp
         src_actitopp/activityduration/first_activity_standardduration.hpp
         src_actitopp/choice_config.hpp
         src_actitopp/weekroutine/work_days_utility.hpp
-        src_actitopp/timebudgets/temporary.hpp
         src_actitopp/activity_plan.hpp
         src_actitopp/activity_plan.hpp
+        src_actitopp/activity_plan_durations.hpp
+        src_actitopp/activity_plan_budgets.hpp
+        src_actitopp/activity_plan_starttimes.hpp
+        src_actitopp/activity_plan_starttimes.hpp
+        src_actitopp/activitystarttime/firsttourhistogram.hpp
+        src_actitopp/activitystarttime/has_preferred_tourstart.hpp
+        src_actitopp/activitystarttime/othertourhistogram.hpp
+        src_actitopp/activitystarttime/secondtourhistogram.hpp
+        src_actitopp/activitystarttime/use_prefered_tour_start.hpp
+        src_actitopp/mobilitystructure/activity_side_utility.hpp
+        src_actitopp/activitystarttime/start_time_categories.hpp
 )
 
 target_include_directories(actitopp PRIVATE
@@ -171,6 +174,7 @@ enable_testing()
 add_executable(unit_tests
         tests/test_working_days.cpp
         tests/test_histogram.cpp
+        tests/test_mobiiltygeneration.cpp
 )
 
 target_link_libraries(unit_tests PRIVATE

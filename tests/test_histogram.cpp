@@ -5,6 +5,9 @@
 #include <random>
 #include <gtest/gtest.h>
 
+#include "activity_plan.hpp"
+#include "week_routine.hpp"
+#include "enums/AgeCategory.hpp"
 #include "histogram_sources/workBudgetHistograms.hpp"
 #include "util/alias_histogram.hpp"
 #include "util/histogram.hpp"
