@@ -4,7 +4,6 @@
 #include <cstddef>
 #include "choice_config.hpp"
 #include "activity_plan.hpp"
-#include "cstddef"
 #include "activity_plan_budgets.hpp"
 
 #include <array>
@@ -111,62 +110,59 @@ struct MinorActivityDurationUtilityImpl {
     void utilities(
         float* __restrict out,
         const mobility::MobilityWeek &mobilityWeek,
-        std::size_t dayIndex,
-        mobility::Index tourIndex,
-        mobility::Index activityIndex,
-        const mobility::TimeBudgets &budgets
+        const mobility::TimeBudgets &budgets,
+        const mobility::Activity &activity,
+        const mobility::TourView &tour,
+        const mobility::DayView &day
     ) const {
-        const auto dayCategoryIndex = static_cast<std::size_t>(dayIndex);
+        const auto dayCategoryIndex = static_cast<std::size_t>(day.index);
         assert(dayCategoryIndex < DAY_ROWS);
         const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const auto activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.activities[activityIndex].type);
+        const auto activity_typeCategoryIndex = static_cast<std::size_t>(activity.type);
         assert(activity_typeCategoryIndex < ACTIVITY_TYPE_ROWS);
         const auto activity_typeRow = ACTIVITY_TYPE_OFFSET + activity_typeCategoryIndex;
 
-        const auto tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.tours[tourIndex].purpose);
+        const auto tour_activity_typeCategoryIndex = static_cast<std::size_t>(tour.purpose());
         assert(tour_activity_typeCategoryIndex < TOUR_ACTIVITY_TYPE_ROWS);
         const auto tour_activity_typeRow = TOUR_ACTIVITY_TYPE_OFFSET + tour_activity_typeCategoryIndex;
 
-        const auto tour_positionCategoryIndex = static_cast<std::size_t>((tourIndex < mobilityWeek.days[dayIndex].main_tour ? 0u :
-        tourIndex > mobilityWeek.days[dayIndex].main_tour ? 2u : 1u));
+        const auto tour_positionCategoryIndex = static_cast<std::size_t>((tour.ordinal < day.main_tour ? 0u :
+ tour.ordinal > day.main_tour ? 2u : 1u));
         assert(tour_positionCategoryIndex < TOUR_POSITION_ROWS);
         const auto tour_positionRow = TOUR_POSITION_OFFSET + tour_positionCategoryIndex;
 
-        const auto activity_before_mainCategoryIndex = activityIndex < mobilityWeek.tours[tourIndex].main_activity;
+        const auto activity_before_mainCategoryIndex = &activity < &tour.mainActivity();
         assert(activity_before_mainCategoryIndex < ACTIVITY_BEFORE_MAIN_ROWS);
         const auto activity_before_mainRow = ACTIVITY_BEFORE_MAIN_OFFSET + activity_before_mainCategoryIndex;
 
         const auto acts_in_tourCategoryIndex = static_cast<std::size_t>(([](auto n) {
     return n >= 1 && n <= 4 ? n - 1 : 4u;
-})(mobilityWeek.tours[tourIndex].activityCount()));
+})(tour.activityCount()));
         assert(acts_in_tourCategoryIndex < ACTS_IN_TOUR_ROWS);
         const auto acts_in_tourRow = ACTS_IN_TOUR_OFFSET + acts_in_tourCategoryIndex;
 
         const auto num_acts_in_dayCategoryIndex = static_cast<std::size_t>(([](auto n) {
         return n >= 1 && n <= 6 ? n - 1 : 6u;
-    })(mobilityWeek.days[dayIndex].mobile_activity_count));
+    })(day.mobile_activity_count));
         assert(num_acts_in_dayCategoryIndex < NUM_ACTS_IN_DAY_ROWS);
         const auto num_acts_in_dayRow = NUM_ACTS_IN_DAY_OFFSET + num_acts_in_dayCategoryIndex;
 
         const auto num_tours_in_dayCategoryIndex = static_cast<std::size_t>(([](auto n) {
-        return n >= 1 && n <= 3 ? n - 1 : 3u;
-    })(mobilityWeek.days[dayIndex].tours.size()));
+    return n >= 1 && n <= 3 ? n - 1 : 3u;
+})(day.tours.size()));
         assert(num_tours_in_dayCategoryIndex < NUM_TOURS_IN_DAY_ROWS);
         const auto num_tours_in_dayRow = NUM_TOURS_IN_DAY_OFFSET + num_tours_in_dayCategoryIndex;
 
         const auto average_time_per_activityCategoryIndex = static_cast<std::size_t>(budgets.averageTimeCategory(
-    mobilityWeek.activities[activityIndex].type,
-    dayIndex,
+    activity.type,
+    day.index,
     mobilityWeek.tracker
 ));
         assert(average_time_per_activityCategoryIndex < AVERAGE_TIME_PER_ACTIVITY_ROWS);
         const auto average_time_per_activityRow = AVERAGE_TIME_PER_ACTIVITY_OFFSET + average_time_per_activityCategoryIndex;
 
-        const auto duration_mainactCategoryIndex =
-            static_cast<std::size_t>(
-                mobilityWeek.durationOfMainActivities(dayIndex)
-            );
+        const auto duration_mainactCategoryIndex = static_cast<std::size_t>(mobilityWeek.durationOfMainActivitiesCategory(day.index));
         assert(duration_mainactCategoryIndex < DURATION_MAINACT_ROWS);
         const auto duration_mainactRow = DURATION_MAINACT_OFFSET + duration_mainactCategoryIndex;
 

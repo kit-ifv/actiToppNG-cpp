@@ -32,6 +32,12 @@ struct AliasHistogram {
 
         return static_cast<int>(elements[selected]);
     }
+    [[nodiscard]]
+    constexpr bool contains(const T& target) const noexcept {
+        return !elements.empty()
+            && target >= elements.front()
+            && target <= elements.back();
+    }
 
     template<class RNG>
     int sample(RNG& rng, int lower, int upper) const {
@@ -112,6 +118,36 @@ struct AliasHistogramTable {
 
     static constexpr std::size_t size() {
         return H;
+    }
+    [[nodiscard]]
+    std::size_t lower_bound(const T& target) const {
+        for (std::size_t i = 0; i < H; ++i) {
+            if (storage.elements[ends[i] - 1] >= target)
+                return i;
+        }
+        return H;
+    }
+
+    /**
+     * Return the index of the first histogram from the top which could feasibly contain the target as an element.
+     * Meaning that the lower bound of the histogram is smaller than the target. The lower bound of the histogram is
+     * defined by the end index minus one, which is the last element of the histogram before. All elements larger than
+     * the end point of the histogram before are considered valid elements of the current histogram, Thus if the target
+     * is greater than the end point of the histogram before, then it is the first histogram that can fulifill the upper
+     * bound -> And consequently all lower histograms also fulfill the upper bound.
+     *
+     * Remember this method is only to determine theoretical feasibility. And we can only assume infeasibility if the
+     * target provably lies outside the histogram.
+     * @param target
+     * @return
+     */
+    [[nodiscard]]
+    std::size_t upper_bound(const T& target) const {
+        for (std::size_t i = H; i > 1; --i) {
+            if (storage.elements[ends[i - 2] - 1] < target)
+                return i - 1;
+        }
+        return 0;
     }
 };
 struct AliasOutput {

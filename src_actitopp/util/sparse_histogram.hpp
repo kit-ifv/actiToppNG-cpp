@@ -133,9 +133,34 @@ struct SparseCumulativeHistogramTable {
         return storage.view(begin, end);
     }
 
-    constexpr std::size_t size() const {
+    [[nodiscard]] constexpr std::size_t size() const {
         return H;
     }
+
+    constexpr std::size_t lowestValidIndex(T lower) const {
+        std::size_t i = 0;
+
+        while (i < H && storage.elements[ends[i] - 1] < lower)
+            ++i;
+
+        return i;
+    }
+
+    constexpr std::size_t highestValidIndex(T upper) const {
+        std::size_t i = H;
+
+        while (i > 0) {
+            const auto begin = i == 1 ? 0 : ends[i - 2];
+
+            if (storage.elements[begin] <= upper)
+                break;
+
+            --i;
+        }
+
+        return i;
+    }
+
 };
 
 // Constructs the CDF for a single histogram.

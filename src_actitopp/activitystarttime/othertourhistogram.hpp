@@ -5,7 +5,6 @@
 #include "choice_config.hpp"
 #include "week_routine.hpp"
 #include "activity_plan.hpp"
-#include "cstddef"
 
 #include <array>
 
@@ -77,31 +76,30 @@ struct OtherTourStarttimeHistogramUtilityImpl {
         float* __restrict out,
         const Person &person,
         const mobility::MobilityWeek &mobilityWeek,
-        std::size_t dayIndex,
-        mobility::Index tourIndex
+        const mobility::TourView &tour,
+        const mobility::DayView &day
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
         assert(employmentCategoryIndex < EMPLOYMENT_ROWS);
         const auto employmentRow = EMPLOYMENT_OFFSET + employmentCategoryIndex;
 
-        const auto is_main_tourCategoryIndex = tourIndex == mobilityWeek.days[dayIndex].main_tour;
+        const auto is_main_tourCategoryIndex = &tour == &day.mainTour();
         assert(is_main_tourCategoryIndex < IS_MAIN_TOUR_ROWS);
         const auto is_main_tourRow = IS_MAIN_TOUR_OFFSET + is_main_tourCategoryIndex;
 
-        const auto tour_numberCategoryIndex = static_cast<std::size_t>((mobilityWeek.tours[tourIndex].ordinal < 3
-    ? mobilityWeek.tours[tourIndex].ordinal : 3u));
+        const auto tour_numberCategoryIndex = static_cast<std::size_t>((tour.ordinal < 3 ? tour.ordinal : 3u));
         assert(tour_numberCategoryIndex < TOUR_NUMBER_ROWS);
         const auto tour_numberRow = TOUR_NUMBER_OFFSET + tour_numberCategoryIndex;
 
-        const auto end_of_previous_tourCategoryIndex = static_cast<std::size_t>(mobilityWeek.previousTourEndCategory(tourIndex));
+        const auto end_of_previous_tourCategoryIndex = static_cast<std::size_t>(tour.previousTourEndCategory());
         assert(end_of_previous_tourCategoryIndex < END_OF_PREVIOUS_TOUR_ROWS);
         const auto end_of_previous_tourRow = END_OF_PREVIOUS_TOUR_OFFSET + end_of_previous_tourCategoryIndex;
 
-        const auto duration_act_dayCategoryIndex = static_cast<std::size_t>(mobilityWeek.durationOfActivitiesCategory(dayIndex));
+        const auto duration_act_dayCategoryIndex = static_cast<std::size_t>(mobilityWeek.durationOfActivitiesCategory(day.index));
         assert(duration_act_dayCategoryIndex < DURATION_ACT_DAY_ROWS);
         const auto duration_act_dayRow = DURATION_ACT_DAY_OFFSET + duration_act_dayCategoryIndex;
 
-        const float tour_count_dayValue = static_cast<float>(mobilityWeek.days[dayIndex].tours.size());
+        const float tour_count_dayValue = static_cast<float>(mobilityWeek.days[day.index].tours.size());
 
 
         for (std::size_t a = 0; a < stride; ++a) {

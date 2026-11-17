@@ -41,9 +41,9 @@ struct DurationCalculator {
         const WeekRoutine& routine,
         const TimeBudgets& budgets,
         const MobilityWeek& week,
-        std::size_t day,
-        Index tour,
-        Index activity
+        const DayView& day,
+        const TourView& tour,
+        const Activity& activity
     ) const {
         // Temporary bounds until Kotlin's feasibility rules are ported.
         return {1, 1440};
@@ -51,13 +51,13 @@ struct DurationCalculator {
     bool budget_fits(
         const TimeBudgets& budgets,
         const MobilityWeek& week,
-        std::size_t day,
-        Index tour,
-        Index activity,
+        const DayView& day,
+        const TourView& tour,
+        const Activity& activity,
         const DurationBounds& bounds
     ) const {
-        const auto type = week.activities[activity].type;
-        const auto count = week.tracker.countActivities(day, type);
+        const auto type = activity.type;
+        const auto count = week.tracker.countActivities(day.index, type);
 
         if (count == 0)
             return false;
@@ -69,22 +69,20 @@ struct DurationCalculator {
     // 2. Kotlin: firstActivityUsesStandardDuration
     bool use_standard_duration(
         const Person& person,
-        const WeekRoutine& routine,
         const MobilityWeek& week,
-        std::size_t day,
-        Index tour,
-        Index activity,
-        const TimeBudgets& budgets
+        const TimeBudgets& budgets,
+        const Activity& activity,
+        const TourView& tour,
+        const DayView& day
     ) {
-        static const auto model = make_logit_choice_model(
-            ActivityStandardDurationUtility{}
-        );
+        static const auto model =
+            make_logit_choice_model(ActivityStandardDurationUtility{});
 
         const auto choice = model.select(
-            rng, person, week, day, tour, activity, budgets
+            rng, person, week, budgets,
+            activity, tour, day
         );
 
-        // Assumes Boolean alternatives are encoded 0=false, 1=true.
         return choice == 1;
     }
 
@@ -102,16 +100,18 @@ struct DurationCalculator {
         const Person& person,
         const WeekRoutine& routine,
         const MobilityWeek& week,
-        std::size_t day,
-        Index tour,
-        Index activity,
-        const TimeBudgets& budgets
+        std::size_t dayIndex,
+        const TimeBudgets& budgets,
+        const Activity& activity,
+        const TourView& tour,
+        const DayView& day
     ) {
         static const auto model =
             make_logit_choice_model(LeadActivityDurationUtility{});
 
         const auto category = model.select(
-            rng, person, week, day, tour, activity, budgets
+            rng, person, week,  budgets,
+            activity, tour, day
         );
 
         return leadActivityDurationHistograms[category].sample(rng, bounds);
@@ -125,16 +125,18 @@ struct DurationCalculator {
         const Person& person,
         const WeekRoutine& routine,
         const MobilityWeek& week,
-        std::size_t day,
-        Index tour,
-        Index activity,
-        const TimeBudgets& budgets
+        std::size_t dayIndex,
+        const TimeBudgets& budgets,
+        const Activity& activity,
+        const TourView& tour,
+        const DayView& day
     ) {
         static const auto model =
             make_logit_choice_model(MajorActivityDurationUtility{});
 
         const auto category = model.select(
-            rng, person, week, day, tour, activity, budgets
+            rng, person, week, budgets,
+            activity, tour, day
         );
 
         return majorActivityDurationHistograms[category].sample(rng, bounds);
@@ -148,19 +150,23 @@ struct DurationCalculator {
         const Person& person,
         const WeekRoutine& routine,
         const MobilityWeek& week,
-        std::size_t day,
-        Index tour,
-        Index activity,
-        const TimeBudgets& budgets
+        std::size_t dayIndex,
+        const TimeBudgets& budgets,
+        const Activity& activity,
+        const TourView& tour,
+        const DayView& day
     ) {
         static const auto model =
             make_logit_choice_model(MinorActivityDurationUtility{});
 
         const auto category = model.select(
-            rng, week, day, tour, activity, budgets
+            rng, week, budgets,
+            activity, tour, day
         );
 
-        return minorActivityDurationHistograms[category].sample(rng, bounds);
+        return minorActivityDurationHistograms[category].sample(
+            rng, bounds.min, bounds.max
+        );
     }
 };
 

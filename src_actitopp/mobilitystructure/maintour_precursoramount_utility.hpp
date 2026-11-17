@@ -5,7 +5,6 @@
 #include "choice_config.hpp"
 #include "week_routine.hpp"
 #include "activity_plan.hpp"
-#include "cstddef"
 
 #include <array>
 
@@ -91,8 +90,8 @@ struct MainTourPrecursorAmountUtilityImpl {
         float* __restrict out,
         const Person &person,
         const WeekRoutine &weekRoutine,
-        const mobility::MobilityDraft &mobilityWeek,
-        std::size_t dayIndex
+        const mobility::MobilityDraft &mobilityDraft,
+        const mobility::DayDraft& day
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
         assert(employmentCategoryIndex < EMPLOYMENT_ROWS);
@@ -110,25 +109,21 @@ struct MainTourPrecursorAmountUtilityImpl {
         assert(commute_distanceCategoryIndex < COMMUTE_DISTANCE_ROWS);
         const auto commute_distanceRow = COMMUTE_DISTANCE_OFFSET + commute_distanceCategoryIndex;
 
-        const auto dayCategoryIndex = static_cast<std::size_t>(dayIndex);
+        const auto dayCategoryIndex = static_cast<std::size_t>(day.index);
         assert(dayCategoryIndex < DAY_ROWS);
         const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.days[dayIndex].main_type);
+        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(day.main_type);
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 
-        const auto previous_day_zero_pre_toursCategoryIndex = (dayIndex == 0 ||
-        !mobilityWeek.days[dayIndex - 1].mobile() ||
-        mobilityWeek.days[dayIndex - 1].main_tour ==
-            mobilityWeek.days[dayIndex - 1].tours.begin);
+        const auto previous_day_zero_pre_toursCategoryIndex = (day.index == 0 ||
+ mobilityDraft.days[day.index - 1].predecessor_tours == 0);
         assert(previous_day_zero_pre_toursCategoryIndex < PREVIOUS_DAY_ZERO_PRE_TOURS_ROWS);
         const auto previous_day_zero_pre_toursRow = PREVIOUS_DAY_ZERO_PRE_TOURS_OFFSET + previous_day_zero_pre_toursCategoryIndex;
 
-        const auto previous_day_one_pre_tourCategoryIndex = (dayIndex > 0 &&
-        mobilityWeek.days[dayIndex - 1].mobile() &&
-        mobilityWeek.days[dayIndex - 1].main_tour ==
-            mobilityWeek.days[dayIndex - 1].tours.begin + 1);
+        const auto previous_day_one_pre_tourCategoryIndex = (day.index > 0 &&
+ mobilityDraft.days[day.index - 1].predecessor_tours == 1);
         assert(previous_day_one_pre_tourCategoryIndex < PREVIOUS_DAY_ONE_PRE_TOUR_ROWS);
         const auto previous_day_one_pre_tourRow = PREVIOUS_DAY_ONE_PRE_TOUR_OFFSET + previous_day_one_pre_tourCategoryIndex;
 

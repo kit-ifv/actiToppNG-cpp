@@ -26,7 +26,7 @@ struct MobilityDecisions {
 
     template<class Draft>
     ActivityType main_activity(
-        std::size_t day, const Draft& draft, const Person& person,
+        const DayDraft& day, const Draft& draft, const Person& person,
         const Household& household, const WeekRoutine& routine
     ) {
         static const auto model = make_logit_choice_model(MainActivityUtility{});
@@ -35,7 +35,7 @@ struct MobilityDecisions {
 
     template<class Draft>
     Index precursor_tours(
-        std::size_t day, const Draft& draft, const Person& person,
+        const DayDraft& day, const Draft& draft, const Person& person,
         const Household& household, const WeekRoutine& routine
     ) {
         static const auto model = make_logit_choice_model(MainTourPrecursorAmountUtility{});
@@ -44,59 +44,56 @@ struct MobilityDecisions {
 
     template<class Draft>
     Index successor_tours(
-        std::size_t day, const Draft& draft, const Person& person,
+        const DayDraft& day, const Draft& draft, const Person& person,
         const Household& household, const WeekRoutine& routine
     ) {
         static const auto model = make_logit_choice_model(MainTourSuccessorAmountUtility{});
         return static_cast<Index>(model.select(rng, person, household, routine, draft, day));
     }
 
-    template<class Draft>
     ActivityType side_tour_purpose(
-        std::size_t day, Index ordinal, const Draft& draft,
+        const DayDraft& day, const TourDraft&  tour, const MobilityDraft& draft,
         const Person& person, const Household& household,
         const WeekRoutine& routine
     ) {
         static const auto model =
             make_logit_choice_model(SideTourMainActivityUtility{});
 
-        return as_activity(model.select(rng, person, draft, day, ordinal));
+        return as_activity(model.select(rng, person, draft, tour, day));
     }
 
-    template<class Draft>
     Index precursor_activities(
-        std::size_t day, Index tour, const Draft& draft, const Person& person,
-        const Household& household, const WeekRoutine& routine
+       const DayDraft& day, const TourDraft& tour, const Person& person, const WeekRoutine& routine
     ) {
         static const auto model = make_logit_choice_model(SideTourPrecursorUtility{});
-        return static_cast<Index>(model.select(rng, person, routine, draft, day, tour));
+        return static_cast<Index>(model.select(rng, person, routine, tour, day));
     }
 
-    template<class Draft>
+
     Index successor_activities(
-        std::size_t day, Index tour, Index predecessorCount, const Draft& draft,
+        const DayDraft& day, const TourDraft&  tour,
         const Person& person, const Household& household, const WeekRoutine& routine
     ) {
 
         static const auto model = make_logit_choice_model(SideTourSuccessorAmountUtility{});
-        return static_cast<Index>(model.select(rng, person, routine, draft, day, tour));
+        return static_cast<Index>(model.select(rng, person, routine,  tour, day));
     }
 
-    template<class Draft>
+
     void secondary_activity_types(
-        std::size_t day, Index tour, const Draft& draft,
+        const DayDraft& day, const TourDraft& tour, const MobilityDraft& draft,
         const Person& person, const Household& household, const WeekRoutine& routine,
         std::span<ActivityType> preceding, std::span<ActivityType> following,
         const MobilityWeek& week
     ) {
         static const auto model = make_logit_choice_model(SideActivityTypeUtility{});
         for (auto& type : preceding) {
-            type = as_activity(model.select(rng, draft, day, tour, true));
+            type = as_activity(model.select(rng, draft, true, tour, day));
             if (type == ActivityType::HOME || type == ActivityType::UNASSIGNED)
                 throw std::runtime_error("Invalid secondary activity type");
         }
         for (auto& type : following) {
-            type = as_activity(model.select(rng, draft, day, tour, false));
+            type = as_activity(model.select(rng, draft, false, tour, day));
             if (type == ActivityType::HOME || type == ActivityType::UNASSIGNED)
                 throw std::runtime_error("Invalid secondary activity type");
         }

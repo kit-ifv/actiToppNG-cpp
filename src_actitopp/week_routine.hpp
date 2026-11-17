@@ -68,9 +68,8 @@ struct Household {
     AreaCategory area_category = AreaCategory::OTHER;
     std::uint8_t numberOfCars = 0;
 
-    static Household random() {
-        static thread_local std::mt19937 rng{std::random_device{}()};
-
+    template<class RNG>
+    static Household random(RNG &rng) {
         Household h{};
 
         h.numMinorsBelow18 = static_cast<std::uint8_t>(
@@ -106,17 +105,16 @@ struct Household {
 };
 
 
-
 [[nodiscard]]
 constexpr Employment employmentFromCode(const int code) noexcept {
     switch (code) {
-        case 1:  return Employment::FULLTIME;
-        case 2:  return Employment::PARTTIME;
-        case 3:  return Employment::UNOCCUPIED;
-        case 4:  return Employment::STUDENT;
-        case 5:  return Employment::VOCATIONAL;
-        case 6:  return Employment::HOUSEKEEPER;
-        case 7:  return Employment::RETIRED;
+        case 1: return Employment::FULLTIME;
+        case 2: return Employment::PARTTIME;
+        case 3: return Employment::UNOCCUPIED;
+        case 4: return Employment::STUDENT;
+        case 5: return Employment::VOCATIONAL;
+        case 6: return Employment::HOUSEKEEPER;
+        case 7: return Employment::RETIRED;
         case 21: return Employment::UNKNOWN_21;
         case 22: return Employment::MARGINAL;
         case 40: return Employment::STUDENT_PRIMARY;
@@ -125,9 +123,6 @@ constexpr Employment employmentFromCode(const int code) noexcept {
         default: return Employment::DEFINITELY_UNKNOWN;
     }
 }
-
-
-
 
 
 struct Person {
@@ -178,9 +173,8 @@ struct Person {
         }
     }
 
-    static Person random() {
-        static thread_local std::mt19937 rng{std::random_device{}()};
-
+    template<class RNG>
+    static Person random(RNG &rng) {
         Person p{};
         p.age = std::uniform_int_distribution<int>(18, 80)(rng);
         p.gender = static_cast<Gender>(
@@ -193,6 +187,7 @@ struct Person {
         return p;
     }
 };
+
 inline constexpr std::array<float, 8 * 22> workingDayWeights = {
     0.0, -2.6967, -3.7312, -4.9095, -5.2542, -5.206, -5.7256, -18.3579, // Base
     0.0, 1.3924, 2.2435, 3.2366, 4.5024, 5.4192, 4.9968, 4.8243, // Fulltime
@@ -217,6 +212,7 @@ inline constexpr std::array<float, 8 * 22> workingDayWeights = {
     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, //OTHER
     0.0, 0.2584, 0.3238, 0.3756, 0.229, 0.3755, 0.6314, 0.0489, // Gender: Male
 };
+
 struct WeekRoutine {
     int amountOfWorkingDays = 0;
     int amountOfEducationDays = 0;
@@ -227,16 +223,23 @@ struct WeekRoutine {
     int averageAmountOfTours = 0;
     int averageAmountOfActivities = 0;
 
-    explicit WeekRoutine(const Person& person, const Household& household);
+    template<std::uniform_random_bit_generator RNG>
+    WeekRoutine(
+        const Person &person,
+        const Household &household,
+        RNG &rng
+    );
+
 
     WeekRoutine() = default;
 };
+
 // Kotlin: person.maxCommute.let {
 //     if (it < 0) -1 else if (it <= 5.0) 1 else if (it > 50) 2 else -1 }
 inline CommuteDistanceCategory commuteDistanceCategory(const Person &person) {
     const float maxCommute = std::max(
-            static_cast<float>(person.commutingDistanceWork),
-            static_cast<float>(person.commutingDistanceEducation));
+        static_cast<float>(person.commutingDistanceWork),
+        static_cast<float>(person.commutingDistanceEducation));
 
     if (maxCommute < 0.0f) return CommuteDistanceCategory::UNKNOWN;
     if (maxCommute <= 5.0f) return CommuteDistanceCategory::IN_0_TO_5KM;

@@ -5,7 +5,6 @@
 #include "choice_config.hpp"
 #include "week_routine.hpp"
 #include "activity_plan.hpp"
-#include "cstddef"
 
 #include <array>
 
@@ -86,8 +85,8 @@ struct MainActivityUtilityImpl {
         const Person &person,
         const Household &household,
         const WeekRoutine &weekRoutine,
-        const mobility::MobilityDraft &mobilityWeek,
-        std::size_t dayIndex
+        const mobility::MobilityDraft &mobilityDraft,
+        const mobility::DayDraft& day
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
         assert(employmentCategoryIndex < EMPLOYMENT_ROWS);
@@ -95,15 +94,15 @@ struct MainActivityUtilityImpl {
 
         const float children_under18_countValue = static_cast<float>(household.numMinorsBelow18);
 
-        const auto dayCategoryIndex = static_cast<std::size_t>(dayIndex);
+        const auto dayCategoryIndex = static_cast<std::size_t>(day.index);
         assert(dayCategoryIndex < DAY_ROWS);
         const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const auto work_day_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countDaysCategory(ActivityType::WORK));
+        const auto work_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::WORK));
         assert(work_day_countCategoryIndex < WORK_DAY_COUNT_ROWS);
         const auto work_day_countRow = WORK_DAY_COUNT_OFFSET + work_day_countCategoryIndex;
 
-        const auto education_day_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countDaysCategory(ActivityType::EDUCATION));
+        const auto education_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::EDUCATION));
         assert(education_day_countCategoryIndex < EDUCATION_DAY_COUNT_ROWS);
         const auto education_day_countRow = EDUCATION_DAY_COUNT_OFFSET + education_day_countCategoryIndex;
 

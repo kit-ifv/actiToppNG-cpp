@@ -4,7 +4,7 @@
 #include <cstddef>
 #include "choice_config.hpp"
 #include "activity_plan.hpp"
-#include "cstddef"
+
 
 #include <array>
 
@@ -96,25 +96,25 @@ struct SideActivityTypeUtilityImpl {
 
     void utilities(
         float* __restrict out,
-        const mobility::MobilityDraft &mobilityWeek,
-        std::size_t dayIndex,
-        mobility::Index tourIndex,
-        bool isBeforeMain
+        const mobility::MobilityDraft &mobilityDraft,
+        bool isBeforeMain,
+        const mobility::TourDraft &tour,
+        const mobility::DayDraft& day
     ) const {
-        const auto dayCategoryIndex = static_cast<std::size_t>(dayIndex);
+        const auto dayCategoryIndex = static_cast<std::size_t>(day.index);
         assert(dayCategoryIndex < DAY_ROWS);
         const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const auto tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.tours[tourIndex].purpose);
+        const auto tour_activity_typeCategoryIndex = static_cast<std::size_t>(tour.purpose);
         assert(tour_activity_typeCategoryIndex < TOUR_ACTIVITY_TYPE_ROWS);
         const auto tour_activity_typeRow = TOUR_ACTIVITY_TYPE_OFFSET + tour_activity_typeCategoryIndex;
 
-        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.days[dayIndex].main_type);
+        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(day.main_type);
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 
-        const auto tour_positionCategoryIndex = static_cast<std::size_t>((tourIndex < mobilityWeek.days[dayIndex].main_tour ? 0u :
-        tourIndex > mobilityWeek.days[dayIndex].main_tour ? 2u : 1u));
+        const auto tour_positionCategoryIndex = static_cast<std::size_t>((tour.ordinal < day.main_tour - day.tours.begin ? 0u :
+ tour.ordinal > day.main_tour - day.tours.begin ? 2u : 1u));
         assert(tour_positionCategoryIndex < TOUR_POSITION_ROWS);
         const auto tour_positionRow = TOUR_POSITION_OFFSET + tour_positionCategoryIndex;
 
@@ -124,23 +124,23 @@ struct SideActivityTypeUtilityImpl {
 
         const auto acts_in_tourCategoryIndex = static_cast<std::size_t>(([](auto n) {
     return n >= 1 && n <= 4 ? n - 1 : 4u;
-})(mobilityWeek.tours[tourIndex].activityCount()));
+})(tour.activityCount()));
         assert(acts_in_tourCategoryIndex < ACTS_IN_TOUR_ROWS);
         const auto acts_in_tourRow = ACTS_IN_TOUR_OFFSET + acts_in_tourCategoryIndex;
 
-        const auto work_day_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countDaysCategory(ActivityType::WORK));
+        const auto work_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::WORK));
         assert(work_day_countCategoryIndex < WORK_DAY_COUNT_ROWS);
         const auto work_day_countRow = WORK_DAY_COUNT_OFFSET + work_day_countCategoryIndex;
 
-        const auto education_day_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countDaysCategory(ActivityType::EDUCATION));
+        const auto education_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::EDUCATION));
         assert(education_day_countCategoryIndex < EDUCATION_DAY_COUNT_ROWS);
         const auto education_day_countRow = EDUCATION_DAY_COUNT_OFFSET + education_day_countCategoryIndex;
 
-        const auto shopping_day_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countDaysCategory(ActivityType::SHOPPING));
+        const auto shopping_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::SHOPPING));
         assert(shopping_day_countCategoryIndex < SHOPPING_DAY_COUNT_ROWS);
         const auto shopping_day_countRow = SHOPPING_DAY_COUNT_OFFSET + shopping_day_countCategoryIndex;
 
-        const auto transport_day_countCategoryIndex = static_cast<std::size_t>(mobilityWeek.tracker.countDaysCategory(ActivityType::TRANSPORT));
+        const auto transport_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::TRANSPORT));
         assert(transport_day_countCategoryIndex < TRANSPORT_DAY_COUNT_ROWS);
         const auto transport_day_countRow = TRANSPORT_DAY_COUNT_OFFSET + transport_day_countCategoryIndex;
 

@@ -9,6 +9,8 @@
 #include "week_routine.hpp"
 #include "enums/AgeCategory.hpp"
 #include "histogram_sources/educationBudgetHistograms.hpp"
+#include "histogram_sources/majorActivityDurationHistograms.hpp"
+#include "histogram_sources/minorActivityDurationHistograms.hpp"
 #include "histogram_sources/transportBudgetHistograms.hpp"
 #include "histogram_sources/workBudgetHistograms.hpp"
 #include "util/alias_histogram.hpp"
@@ -208,5 +210,42 @@ TEST(TransportHisgorams, Works) {
     std::mt19937 rng{12345};
     EXPECT_EQ(86, x[1].sample(rng));
     EXPECT_EQ(1086, y[1].sample(rng));
+
+}
+
+TEST(AliasHistogram, Properlowerbound) {
+    static constexpr std::array<int, 8> example_elements{
+        1, 3, 5, 10, 15, 20, 21, 24
+    };
+
+    static constexpr std::array<int, 8> example_counts{
+        10, 20, 30, 5, 15, 3, 4, 5
+    };
+    static constexpr auto exampleAlias =
+    make_alias_histogram_table(
+        example_elements,
+        example_counts,
+        3, 5
+    );
+    constexpr auto x = exampleAlias[0];
+    constexpr auto x2 = exampleAlias[1];
+
+
+
+
+    EXPECT_EQ(15, x2.elements.back());
+
+    EXPECT_EQ(1, x.elements.front());
+    EXPECT_EQ(5, x.elements.back());
+
+    EXPECT_EQ(true, x.contains(2));
+    EXPECT_EQ(false, x.contains(6));
+    EXPECT_EQ(0, exampleAlias.lower_bound(5));
+    EXPECT_EQ(1, exampleAlias.lower_bound(6));
+
+    EXPECT_EQ(2, exampleAlias.upper_bound(20));
+    EXPECT_EQ(0, exampleAlias.upper_bound(3));
+    EXPECT_EQ(1, exampleAlias.upper_bound(15));
+    EXPECT_EQ(2, exampleAlias.upper_bound(16));
 
 }

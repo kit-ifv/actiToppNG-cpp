@@ -5,7 +5,6 @@
 #include "choice_config.hpp"
 #include "week_routine.hpp"
 #include "activity_plan.hpp"
-#include "cstddef"
 
 #include <array>
 
@@ -99,8 +98,8 @@ struct MainTourSuccessorAmountUtilityImpl {
         const Person &person,
         const Household &household,
         const WeekRoutine &weekRoutine,
-        const mobility::MobilityDraft &mobilityWeek,
-        std::size_t dayIndex
+        const mobility::MobilityDraft &mobilityDraft,
+        const mobility::DayDraft& day
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
         assert(employmentCategoryIndex < EMPLOYMENT_ROWS);
@@ -120,25 +119,21 @@ struct MainTourSuccessorAmountUtilityImpl {
         assert(commute_distanceCategoryIndex < COMMUTE_DISTANCE_ROWS);
         const auto commute_distanceRow = COMMUTE_DISTANCE_OFFSET + commute_distanceCategoryIndex;
 
-        const auto dayCategoryIndex = static_cast<std::size_t>(dayIndex);
+        const auto dayCategoryIndex = static_cast<std::size_t>(day.index);
         assert(dayCategoryIndex < DAY_ROWS);
         const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(mobilityWeek.days[dayIndex].main_type);
+        const auto main_tour_activity_typeCategoryIndex = static_cast<std::size_t>(day.main_type);
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 
-        const auto previous_day_zero_post_toursCategoryIndex = (dayIndex == 0 ||
-        !mobilityWeek.days[dayIndex - 1].mobile() ||
-        mobilityWeek.days[dayIndex - 1].main_tour + 1 ==
-            mobilityWeek.days[dayIndex - 1].tours.end);
+        const auto previous_day_zero_post_toursCategoryIndex = (day.index == 0 ||
+ mobilityDraft.days[day.index - 1].successor_tours == 0);
         assert(previous_day_zero_post_toursCategoryIndex < PREVIOUS_DAY_ZERO_POST_TOURS_ROWS);
         const auto previous_day_zero_post_toursRow = PREVIOUS_DAY_ZERO_POST_TOURS_OFFSET + previous_day_zero_post_toursCategoryIndex;
 
-        const auto previous_day_one_post_tourCategoryIndex = (dayIndex > 0 &&
-        mobilityWeek.days[dayIndex - 1].mobile() &&
-        mobilityWeek.days[dayIndex - 1].main_tour + 2 ==
-            mobilityWeek.days[dayIndex - 1].tours.end);
+        const auto previous_day_one_post_tourCategoryIndex = (day.index > 0 &&
+ mobilityDraft.days[day.index - 1].successor_tours == 1);
         assert(previous_day_one_post_tourCategoryIndex < PREVIOUS_DAY_ONE_POST_TOUR_ROWS);
         const auto previous_day_one_post_tourRow = PREVIOUS_DAY_ONE_POST_TOUR_OFFSET + previous_day_one_post_tourCategoryIndex;
 
@@ -149,9 +144,7 @@ struct MainTourSuccessorAmountUtilityImpl {
         assert(avg_num_toursCategoryIndex < AVG_NUM_TOURS_ROWS);
         const auto avg_num_toursRow = AVG_NUM_TOURS_OFFSET + avg_num_toursCategoryIndex;
 
-        const float pre_main_tour_countValue = static_cast<float>((mobilityWeek.days[dayIndex].mobile()
-        ? mobilityWeek.days[dayIndex].main_tour -
-          mobilityWeek.days[dayIndex].tours.begin : 0u));
+        const float pre_main_tour_countValue = static_cast<float>(mobilityDraft.days[day.index].predecessor_tours);
 
 
         for (std::size_t a = 0; a < stride; ++a) {

@@ -20,9 +20,10 @@
 #include "weekroutine/leisure_days_utility.hpp"
 #include "weekroutine/service_days_utility.hpp"
 #include "weekroutine/shopping_days_utility.hpp"
+#include "activity_plan_starttimes.hpp"
 
-
-WeekRoutine::WeekRoutine(const Person &person, const Household &household) {
+template<std::uniform_random_bit_generator RNG>
+WeekRoutine::WeekRoutine(const Person &person, const Household &household, RNG& rng) {
     static const auto work_day_model = make_logit_choice_model(WorkingDaysUtility{});
     static const auto education_day_model = make_logit_choice_model(EducationDaysUtility{});
     static const auto leisure_day_model = make_logit_choice_model(LeisureDaysUtility{});
@@ -31,7 +32,6 @@ WeekRoutine::WeekRoutine(const Person &person, const Household &household) {
     static const auto immobile_day_model = make_logit_choice_model(ImmobileDaysUtility{});
     static const auto avg_touramount_model = make_logit_choice_model(TourAmountUtility{});
     static const auto avg_activityamount_model = make_logit_choice_model(ActivityAmountUtility{});
-    thread_local std::mt19937 rng{std::random_device{}()};
 
     amountOfWorkingDays = static_cast<int>(work_day_model.select(rng, person, household));
     amountOfEducationDays = static_cast<int>(education_day_model.select(rng, person, *this));
@@ -42,11 +42,19 @@ WeekRoutine::WeekRoutine(const Person &person, const Household &household) {
     averageAmountOfTours = static_cast<int>(avg_touramount_model.select(rng, person, household));
     averageAmountOfActivities = static_cast<int>(avg_activityamount_model.select(rng, person, household));
 }
+bool none_is_unassigned(const mobility::MobilityWeek& week) {
+    return std::ranges::none_of(week.activities, [](const auto& item) {
+        return item.type == ActivityType::UNASSIGNED;
+    });
+
+}
 
 int main() {
-    const Person person = Person::random();
-    const Household household = Household::random();
-    auto routine = WeekRoutine(person, household);
+
+    std::mt19937 rng{42};
+    const Person person = Person::random(rng);
+    const Household household = Household::random(rng);
+    auto routine = WeekRoutine(person, household, rng);
     // Instantiate your concrete implementations.
     // These types still need to be supplied by your project.
     auto decisions = mobility::MobilityDecisions{};
@@ -66,17 +74,23 @@ int main() {
     std::cout << budgets.educationBudget << std::endl;
 
     mobility::DurationCalculator durationCalculator{};
+
+    assert(none_is_unassigned(week));
+    // assert(mobility::validateActivityTracker(week));
     // 4. Assign activity durations.
     mobility::generate_durations(
         person, household, routine,
         durationCalculator, budgets, week
     );
+    mobility::StartTimeCalculator functions{};
     //
-    // // 5. Assign activity start times.
-    // mobility::generate_start_times(
-    //     person, household, routine,
-    //     startTimeCalculator, budgets, week
-    // );
+    // 5. Assign activity start times.
+    functions.generate_start_times(
+        person, household, routine,
+        functions, budgets, week
+    );
 
     return 0;
 }
+
+

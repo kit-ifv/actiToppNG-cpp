@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <numeric>
 #include <span>
 #include <stdexcept>
 #include <vector>
@@ -101,64 +102,122 @@ namespace mobility {
     };
 
     struct TourView {
-        Range activities; // Mobile activities only, excludes HOME intervals.
+        std::span<Activity> activities;
         Index main_activity = invalid_index;
-        ActivityType purpose = ActivityType::HOME;
         Index ordinal = 0; // Position within the day, starting at zero.
+
+        std::size_t previousTourEndCategory() const noexcept {
+            const int start = activities[-1].start;
+            assert(start >= 0);
+
+            const int hour = (start % 1440) / 60;
+            return hour >= 12 && hour <= 18
+                       ? static_cast<std::size_t>(hour - 12)
+                       : 7;
+        }
+
+        [[nodiscard]]
+        Activity &mainActivity() const noexcept {
+            return activities[main_activity];
+        }
+
+        [[nodiscard]]
+        ActivityType purpose() const noexcept {
+            return mainActivity().type;
+        }
 
         [[nodiscard]]
         Index activityCount() const noexcept {
-            return activities.size();
+            return static_cast<Index>(activities.size());
         }
 
         [[nodiscard]]
         Index preMainActivityCount() const noexcept {
-            return main_activity - activities.begin;
+            return main_activity;
+        }
+
+        [[nodiscard]]
+        Index postMainActivityCount() const noexcept {
+            return static_cast<Index>(activities.size()) - main_activity - 1;
+        }
+
+        [[nodiscard]]
+        std::size_t activityCountCategory() const noexcept {
+            const auto n = activities.size();
+            return n >= 1 && n <= 4 ? n - 1 : 4;
+        }
+
+        [[nodiscard]]
+        int duration() const noexcept {
+            int total = 0;
+            for (const auto &activity: activities)
+                total += activity.duration;
+
+            return total;
+        }
+
+        [[nodiscard]]
+        std::size_t durationCategory() const noexcept {
+            const int category = duration() / 120;
+
+            return category >= 0 && category < 6
+                       ? static_cast<std::size_t>(category)
+                       : 6; // OTHER
         }
     };
 
     struct DayView {
-        Range activities; // Includes HOME intervals.
-        Range tours; // Range into MobilityWeek::tours.
-        Index main_tour = invalid_index;
+        std::span<Activity> activities; // Includes HOME intervals.
+        std::span<TourView> tours;
+        std::size_t index = 0;
+        Index main_tour = invalid_index; // Local index within tours.
         Index mobile_activity_count = 0;
-        [[nodiscard]] bool mobile() const noexcept { return !tours.empty(); }
+
+        [[nodiscard]]
+        bool mobile() const noexcept {
+            return !tours.empty();
+        }
+
+        [[nodiscard]]
+        TourView &mainTour() const noexcept {
+            assert(mobile());
+            assert(main_tour < tours.size());
+            return tours[main_tour];
+        }
     };
 
     struct MobilityWeek {
-        std::vector<Activity> activities; // Chronological, contiguous, seven days.
+        std::vector<Activity> activities; // Chronological, contiguous, seven days. Size does not change. Ever.
         std::vector<TourView> tours; // Chronological, flat.
         std::array<DayView, 7> days{};
-        ActivityTracker tracker;
+        ActivityTracker tracker; // There will never be new activities, therefore the object shoulde be const.
         std::vector<std::uint16_t> tripDurations;
 
-        int durationOfActivities(std::size_t dayIndex) const noexcept {
+        int durationOfActivities(const std::size_t dayIndex) const noexcept {
             const auto &day = days[dayIndex];
-
             int total = 0;
-
-            for (Index t = day.tours.begin; t < day.tours.end; ++t) {
-                const auto &tour = tours[t];
-
-                for (Index a = tour.activities.begin; a < tour.activities.end; ++a) {
-                    total += activities[a].duration;
-                }
-
-                // HOME between tours belongs to the MovingDayPlan.
-                // The final HOME links to the next day and is excluded.
-                if (t + 1 < day.tours.end) {
-                    total += activities[tour.activities.end].duration;
-                }
+            for (const auto &tour: day.tours) {
+                total += std::accumulate(
+                    tour.activities.begin(),
+                    tour.activities.end(),
+                    0,
+                    [](int sum, const Activity &activity) {
+                        return sum + activity.duration;
+                    }
+                );
             }
+
 
             return total;
         }
+
         [[nodiscard]]
-        ActivityType mainActivityType(std::size_t day) const noexcept {
-            return tours[days[day].main_tour].purpose;
+        ActivityType mainActivityType(const std::size_t day) const noexcept {
+            return days[day].mainTour().purpose();
         }
+
         [[nodiscard]]
-        std::size_t durationOfActivitiesCategory(std::size_t dayIndex) const noexcept {
+        std::size_t durationOfActivitiesCategory(const std::size_t dayIndex) const noexcept {
             const int minutes = durationOfActivities(dayIndex);
 
             if (minutes < 240 || minutes >= 840)
@@ -171,10 +230,14 @@ namespace mobility {
         std::size_t previousTourEndCategory(Index tourIndex) const noexcept {
             const auto &tour = tours[tourIndex];
 
-            assert(tour.activities.begin > 0);
+            assert(!tour.activities.empty());
 
-            const int start =
-                    activities[tour.activities.begin - 1].start;
+            const Activity *first = tour.activities.data();
+
+            // The preceding HOME activity must exist.
+            assert(first > activities.data());
+
+            const int start = (first - 1)->start;
 
             assert(start >= 0);
 
@@ -184,25 +247,44 @@ namespace mobility {
                        ? static_cast<std::size_t>(hour - 12)
                        : 7; // OTHER
         }
+
         [[nodiscard]]
         int durationOfMainActivities(std::size_t dayIndex) const {
-            const auto& day = days[dayIndex];
+            const auto &day = days[dayIndex];
 
             int total = 0;
-            for (Index t = day.tours.begin; t < day.tours.end; ++t) {
-                const auto& tour = tours[t];
-                total += activities[tour.main_activity].duration;
-            }
+            total += std::accumulate(
+                day.tours.begin(), day.tours.end(), 0,
+                [](const int sum, const TourView &tour_view) {
+                    return sum + tour_view.mainActivity().duration;
+                });
+
             return total;
         }
+
+        [[nodiscard]]
+        std::size_t durationOfMainActivitiesCategory(std::size_t dayIndex) const {
+            const int minutes = durationOfMainActivities(dayIndex);
+
+            if (minutes < 240)
+                return 6; // OTHER
+
+            if (minutes > 840)
+                return 5; // Over 14 hours
+
+            return static_cast<std::size_t>(minutes / 120 - 2);
+        }
+
         [[nodiscard]]
         int durationOfTour(const Index tourIndex) const noexcept {
             const auto &tour = tours[tourIndex];
 
             int total = 0;
-            for (Index a = tour.activities.begin; a < tour.activities.end; ++a) {
-                total += activities[a].duration;
-            }
+            total += std::accumulate(
+                tour.activities.begin(), tour.activities.end(),
+                0, [](const int start, const Activity &activity) {
+                    return start + activity.duration;
+                });
             return total;
         }
 
@@ -224,22 +306,22 @@ namespace mobility {
 
             int total = 0;
 
-            for (Index t = day.tours.begin; t < day.main_tour; ++t) {
-                const auto &tour = tours[t];
+            for (std::size_t t = 0; t < day.main_tour; ++t) {
+                const auto &tour = day.tours[t];
 
-                // Sum all activity durations within this tour.
-                for (Index a = tour.activities.begin; a < tour.activities.end; ++a) {
-                    total += activities[a].duration;
+                for (const auto &activity: tour.activities) {
+                    total += activity.duration;
                 }
 
                 // Trip from HOME to first activity.
-                total += tripDurations[tour.activities.begin - 1];
+                const auto first = tour.activities.data();
+                total += tripDurations[first - activities.data() - 1];
 
                 // Trip from last activity back to HOME.
-                total += tripDurations[tour.activities.end - 1];
+                const auto last = first + tour.activities.size();
+                total += tripDurations[last - activities.data() - 1];
             }
 
-            // Kotlin: in 1.minutes..<120.minutes
             return total >= 1 && total < 120;
         }
 
@@ -248,7 +330,7 @@ namespace mobility {
             int count = 0;
 
             for (const auto &day: days) {
-                if (day.mobile() && day.tours.begin < day.main_tour)
+                if (day.mobile() && day.main_tour > 0)
                     ++count;
             }
 
@@ -260,7 +342,7 @@ namespace mobility {
             int count = 0;
 
             for (const auto &day: days) {
-                if (day.mobile() && day.main_tour + 1 < day.tours.end)
+                if (day.mobile() && day.main_tour + 1 < day.tours.size())
                     ++count;
             }
 
@@ -292,6 +374,7 @@ namespace mobility {
         Index successor_tours = 0;
         Range tours; // Filled after the side-tour count passes.
         Index main_tour = invalid_index;
+        std::size_t index = 0;
 
         [[nodiscard]] bool mobile() const noexcept {
             return main_type != ActivityType::HOME;
@@ -373,32 +456,38 @@ namespace mobility {
     inline void load_trip_times(const Person &person, MobilityWeek &week) {
         assert(!week.activities.empty());
 
-        // Every consecutive activity pair has one trip.
         week.tripDurations.assign(week.activities.size() - 1, 15);
 
-        for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = week.days[d];
+        for (const auto &day: week.days) {
             if (!day.mobile()) continue;
 
-            const auto &firstTour = week.tours[day.tours.begin];
-            const auto &lastTour = week.tours[day.tours.end - 1];
+            const auto &firstTour = day.tours.front();
+            const auto &lastTour = day.tours.back();
 
-            const Index firstActivity = firstTour.activities.begin;
-            const Index lastActivity = lastTour.activities.end - 1;
+            const auto &firstActivity = firstTour.activities.front();
+            const auto &lastActivity = lastTour.activities.back();
 
-            assert(firstActivity > 0);
-            assert(lastActivity < week.tripDurations.size());
+            const auto firstIndex = static_cast<std::size_t>(
+                &firstActivity - week.activities.data()
+            );
+
+            const auto lastIndex = static_cast<std::size_t>(
+                &lastActivity - week.activities.data()
+            );
+
+            assert(firstIndex > 0);
+            assert(lastIndex < week.tripDurations.size());
 
             // Interday HOME -> first activity of the day.
-            week.tripDurations[firstActivity - 1] =
+            week.tripDurations[firstIndex - 1] =
                     static_cast<std::uint16_t>(
-                        trip_duration(person, week.activities[firstActivity].type)
+                        trip_duration(person, firstActivity.type)
                     );
 
             // Last activity of the day -> interday HOME.
-            week.tripDurations[lastActivity] =
+            week.tripDurations[lastIndex] =
                     static_cast<std::uint16_t>(
-                        trip_duration(person, week.activities[lastActivity].type)
+                        trip_duration(person, lastActivity.type)
                     );
         }
     }
@@ -419,7 +508,7 @@ namespace mobility {
          */
         for (std::size_t d = 0; d < 7; ++d) {
             auto main_activity = decisions.main_activity(
-                d, draft, person, household, routine);
+                draft.days[d], draft, person, household, routine);
             draft.days[d].main_type = main_activity;
             draft.tracker.record(d, main_activity);
         }
@@ -430,18 +519,18 @@ namespace mobility {
          *
          */
         for (std::size_t d = 0; d < 7; ++d) {
-            if (draft.days[d].mobile()) {
-                draft.days[d].predecessor_tours = decisions.precursor_tours(
-                    d, draft, person, household, routine);
+            if (auto day_draft = draft.days[d]; day_draft.mobile()) {
+                day_draft.predecessor_tours = decisions.precursor_tours(
+                    day_draft, draft, person, household, routine);
             }
         }
         /* Step 3B: Determine the number of successor tours, potentially using the draft information for some shenanignas
          * (Up to the decisions implementation)
          */
         for (std::size_t d = 0; d < 7; ++d) {
-            if (draft.days[d].mobile()) {
-                draft.days[d].successor_tours = decisions.successor_tours(
-                    d, draft, person, household, routine);
+            if (auto day_draft = draft.days[d]; day_draft.mobile()) {
+                day_draft.successor_tours = decisions.successor_tours(
+                    day_draft, draft, person, household, routine);
             }
         }
 
@@ -456,40 +545,47 @@ namespace mobility {
                 total_tours += 1 + day.predecessor_tours + day.successor_tours;
             }
         }
-        draft.tours.reserve(total_tours);
+        draft.tours.resize(total_tours);
+        Index absolute_tour_index = 0;
 
-        for (std::size_t d = 0; d < 7; ++d) {
-            auto &day = draft.days[d];
-            day.tours.begin = static_cast<Index>(draft.tours.size());
+        for (auto& day : draft.days) {
+            day.tours.begin = absolute_tour_index;
+            day.tours.end = absolute_tour_index;
 
-            if (day.mobile()) {
-                const Index tour_count = 1 + day.predecessor_tours + day.successor_tours;
-                /* Update the index of the main tour, because there could be predecessors, and thus the index must
-                 * be correctly updated.
-                 */
+            if (!day.mobile())
+                continue;
 
-                day.main_tour = day.tours.begin + day.predecessor_tours;
+            const Index tour_count =
+                1 + day.predecessor_tours + day.successor_tours;
 
-                for (Index ordinal = 0; ordinal < tour_count; ++ordinal) {
-                    const bool isMainTour = ordinal == day.predecessor_tours;
+            day.tours.end = absolute_tour_index + tour_count;
+            day.main_tour = day.tours.begin + day.predecessor_tours;
 
-                    const ActivityType type = isMainTour
-                                                  ? day.main_type
-                                                  : decisions.side_tour_purpose(
-                                                      d, ordinal, draft, person, household, routine);
+            for (; absolute_tour_index < day.tours.end; ++absolute_tour_index) {
+                auto& tour = draft.tours[absolute_tour_index];
 
-                    assert(type != ActivityType::HOME);
+                const bool isMainTour =
+                    absolute_tour_index == day.main_tour;
+
+                const Index ordinal =
+                    absolute_tour_index - day.tours.begin;
+
+                tour.ordinal = ordinal;
+
+                const ActivityType type = isMainTour
+                    ? day.main_type
+                    : decisions.side_tour_purpose(
+                        day, tour, draft, person, household, routine
+                    );
+
+                assert(type != ActivityType::HOME);
 
                     if (!isMainTour) {
-                        draft.tracker.record(d, type);
+                        draft.tracker.record(day.index, type);
                     }
-
-                    draft.tours.push_back(TourDraft{
-                        .purpose = type,
-                        .ordinal = ordinal
-                    }); // Rememeber to also push back the main tour
+                    draft.tours[absolute_tour_index].purpose = type;
                 }
-            }
+
             /* This feels weird, using twice the same logic to determine begin & end works, but needs the insight
              * that the tours vector is going to increment in the loop above, i think it would be better if the tour
              * count were calculated outside of the if block, setting the tour count to 0 for immobile days & setting
@@ -500,26 +596,25 @@ namespace mobility {
         }
 
         // Step 5: preserve the two-pass decision order within each day.
-        for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = draft.days[d];
+        for (const auto& day : draft.days) {
             if (!day.mobile()) continue;
 
-            // 5A: all predecessor counts first.
-
-            /* Ok this needs a bit of insight for an external user, because predecessors and successors are overloaded
-             * terms in this general structures. These are not the amount of predecessor tours BUT The amount of
-             * predecessor activities within a tour (main tour included)
-             */
+            // 5A: Predecessor activity counts for every tour.
             for (Index t = day.tours.begin; t < day.tours.end; ++t) {
-                draft.tours[t].predecessors = decisions.precursor_activities(
-                    d, t, draft, person, household, routine);
+                auto& tour = draft.tours[t];
+
+                tour.predecessors = decisions.precursor_activities(
+                    day, tour, person, routine
+                );
             }
 
-            // 5B: successor counts, with the corresponding 5A result.
+            // 5B: Successor activity counts, using the results from 5A.
             for (Index t = day.tours.begin; t < day.tours.end; ++t) {
-                draft.tours[t].successors = decisions.successor_activities(
-                    d, t, draft.tours[t].predecessors,
-                    draft, person, household, routine);
+                auto& tour = draft.tours[t];
+
+                tour.successors = decisions.successor_activities(
+                    day, tour, person, household, routine
+                );
             }
         }
 
@@ -544,30 +639,35 @@ namespace mobility {
 
         // One initial HOME for the entire week.
         result.activities.push_back(Activity{ActivityType::HOME});
+        // Temporary offsets used only during construction.
+        std::vector<std::pair<Index, Index> > tourActivityRanges;
+        std::array<std::pair<Index, Index>, 7> dayActivityRanges;
+        std::array<std::pair<Index, Index>, 7> dayTourRanges;
+
+        tourActivityRanges.reserve(total_tours);
 
         for (std::size_t d = 0; d < 7; ++d) {
             const auto &day = draft.days[d];
-            auto &[activities, tours, main_tour, mobile_activity_count] = result.days[d];
+            auto &view = result.days[d];
 
-            // Adjacent days share the same HOME activity. TODO i dont understand why, but maybe it makes sense
-            // TODO can the activities.end perhaps be lifted to here, otherwise it feels a bit naked having a massive loop between these two
-            activities.begin =
+            // Adjacent days share the boundary HOME activity.
+            const Index activityBegin =
                     static_cast<Index>(result.activities.size() - 1);
 
-            tours.begin =
+            const Index tourBegin =
                     static_cast<Index>(result.tours.size());
 
-            if (day.mobile()) {
-                main_tour = day.main_tour;
+            view.mobile_activity_count = 0;
+            view.main_tour = day.mobile()
+                                 ? day.main_tour - day.tours.begin
+                                 : invalid_index;
 
+            if (day.mobile()) {
                 for (Index t = day.tours.begin; t < day.tours.end; ++t) {
                     const auto &tour = draft.tours[t];
 
-                    TourView view;
-                    view.activities.begin =
+                    const Index begin =
                             static_cast<Index>(result.activities.size());
-                    view.ordinal = t - day.tours.begin;
-                    view.purpose = tour.purpose;
 
                     // Predecessor activities
                     for (Index i = 0; i < tour.predecessors; ++i) {
@@ -575,9 +675,6 @@ namespace mobility {
                     }
 
                     // Main activity
-                    view.main_activity =
-                            static_cast<Index>(result.activities.size());
-
                     result.activities.push_back(Activity{tour.purpose});
 
                     // Successor activities
@@ -585,41 +682,79 @@ namespace mobility {
                         result.activities.push_back(Activity{});
                     }
 
-                    view.activities.end =
+                    const Index end =
                             static_cast<Index>(result.activities.size());
 
-                    mobile_activity_count += view.activities.size();
+                    TourView tourView{};
+                    tourView.main_activity = tour.predecessors;
+                    tourView.ordinal = t - day.tours.begin;
 
-                    result.tours.push_back(view);
+                    result.tours.push_back(tourView);
+                    tourActivityRanges.emplace_back(begin, end);
 
-                    // One HOME separator after each tour.
+                    view.mobile_activity_count += end - begin;
+
+                    // HOME after each tour.
                     result.activities.push_back(Activity{ActivityType::HOME});
                 }
             }
 
-            tours.end =
-                    static_cast<Index>(result.tours.size());
+            dayTourRanges[d] = {
+                tourBegin,
+                static_cast<Index>(result.tours.size())
+            };
 
-            activities.end =
-                    static_cast<Index>(result.activities.size());
+            dayActivityRanges[d] = {
+                activityBegin,
+                static_cast<Index>(result.activities.size())
+            };
+        }
+
+        // All vectors have their final sizes now.
+        // No more push_back() or resize() on either vector.
+
+        for (std::size_t t = 0; t < result.tours.size(); ++t) {
+            const auto [begin, end] = tourActivityRanges[t];
+
+            result.tours[t].activities = std::span<Activity>(
+                result.activities.data() + begin,
+                end - begin
+            );
+        }
+
+        for (std::size_t d = 0; d < 7; ++d) {
+            const auto [activityBegin, activityEnd] = dayActivityRanges[d];
+            const auto [tourBegin, tourEnd] = dayTourRanges[d];
+
+            auto &day = result.days[d];
+
+            day.activities = std::span<Activity>(
+                result.activities.data() + activityBegin,
+                activityEnd - activityBegin
+            );
+
+            day.tours = std::span<TourView>(
+                result.tours.data() + tourBegin,
+                tourEnd - tourBegin
+            );
         }
         // Secondary types: process days and tours chronologically,
         // as StandardImplementation does. Each callback writes to its final slots.
         std::vector<ActivityType> preceding;
         std::vector<ActivityType> following;
 
-        for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = draft.days[d];
+        for (const auto& day : draft.days) {
+            const std::size_t d = day.index;
 
             for (Index t = day.tours.begin; t < day.tours.end; ++t) {
-                const auto &tour = draft.tours[t];
-                const auto &view = result.tours[t];
+                const auto& tour = draft.tours[t];
+                auto& view = result.tours[t];
 
                 preceding.assign(tour.predecessors, ActivityType::UNASSIGNED);
                 following.assign(tour.successors, ActivityType::UNASSIGNED);
 
                 decisions.secondary_activity_types(
-                    d, t, draft, person, household, routine,
+                    day, tour, draft, person, household, routine,
                     std::span<ActivityType>(preceding),
                     std::span<ActivityType>(following),
                     result
@@ -631,7 +766,7 @@ namespace mobility {
                     assert(type != ActivityType::UNASSIGNED);
                     assert(type != ActivityType::HOME);
 
-                    result.activities[view.activities.begin + i].type = type;
+                    view.activities[i].type = type;
                     draft.tracker.record(d, type);
                 }
 
@@ -641,7 +776,7 @@ namespace mobility {
                     assert(type != ActivityType::UNASSIGNED);
                     assert(type != ActivityType::HOME);
 
-                    result.activities[view.main_activity + 1 + i].type = type;
+                    view.activities[view.main_activity + 1 + i].type = type;
                     draft.tracker.record(d, type);
                 }
             }
@@ -655,4 +790,115 @@ namespace mobility {
 
         return result;
     }
+
+
+    //     [[nodiscard]]
+    // inline bool validateActivityTracker(const MobilityWeek& week) {
+    //     ActivityTracker expected;
+    //
+    //     // Track which activities have already been visited.
+    //     // HOME activities are intentionally excluded.
+    //     std::vector<bool> visited(week.activities.size(), false);
+    //
+    //     Index nextTour = 0;
+    //         for (size_t day = 0; day < 7; ++day) {
+    //             const auto view = week.days[day];
+    //             for (size_t i = 0; i < view.activities.size(); ++i) {
+    //                 expected.record(day, view.activities[])
+    //             }
+    //             for (auto activity: view.activities) {
+    //                 expected.record(day, activity);
+    //             }
+    //
+    //         }
+    //
+    //     for (std::size_t d = 0; d < week.days.size(); ++d) {
+    //         const auto& day = week.days[d];
+    //
+    //         // Days must partition the flat tour vector.
+    //         if (day.tours.begin != nextTour ||
+    //             day.tours.end > week.tours.size() ||
+    //             day.tours.end < day.tours.begin)
+    //             return false;
+    //
+    //         if (day.tours.empty()) {
+    //             if (day.main_tour != invalid_index)
+    //                 return false;
+    //         } else {
+    //             if (day.main_tour < day.tours.begin ||
+    //                 day.main_tour >= day.tours.end)
+    //                 return false;
+    //         }
+    //
+    //         for (Index t = day.tours.begin; t < day.tours.end; ++t) {
+    //             const auto& tour = week.tours[t];
+    //
+    //             if (tour.activities.begin >= tour.activities.end ||
+    //                 tour.activities.end > week.activities.size())
+    //                 return false;
+    //
+    //             if (tour.main_activity < tour.activities.begin ||
+    //                 tour.main_activity >= tour.activities.end)
+    //                 return false;
+    //
+    //             if (tour.purpose != week.activities[tour.main_activity].type)
+    //                 return false;
+    //
+    //             for (Index a = tour.activities.begin;
+    //                  a < tour.activities.end; ++a) {
+    //
+    //                 if (visited[a])
+    //                     return false; // Activity belongs to multiple tours.
+    //
+    //                 visited[a] = true;
+    //
+    //                 const ActivityType type = week.activities[a].type;
+    //
+    //                 if (type == ActivityType::HOME ||
+    //                     type == ActivityType::UNASSIGNED)
+    //                     return false;
+    //
+    //                 const auto typeIndex =
+    //                     static_cast<std::size_t>(type);
+    //
+    //                 if (typeIndex >= ActivityTracker::TYPE_COUNT)
+    //                     return false;
+    //
+    //                 // Avoid overflow in the tracker's counters.
+    //                 if (expected.activitiesPerDay[d][typeIndex] ==
+    //                     std::numeric_limits<std::uint8_t>::max())
+    //                     return false;
+    //
+    //                 if (expected.activityCounts[typeIndex] ==
+    //                     std::numeric_limits<std::uint16_t>::max())
+    //                     return false;
+    //
+    //                 expected.record(d, type);
+    //             }
+    //         }
+    //
+    //         nextTour = day.tours.end;
+    //     }
+    //
+    //     if (nextTour != week.tours.size())
+    //         return false;
+    //
+    //     // Every non-HOME activity must belong to exactly one tour.
+    //     for (std::size_t a = 0; a < week.activities.size(); ++a) {
+    //         const auto type = week.activities[a].type;
+    //
+    //         if (type == ActivityType::UNASSIGNED)
+    //             return false;
+    //
+    //         if (type != ActivityType::HOME && !visited[a])
+    //             return false;
+    //
+    //         if (type == ActivityType::HOME && visited[a])
+    //             return false;
+    //     }
+    //
+    //     return expected.dayMasks == week.tracker.dayMasks &&
+    //            expected.activityCounts == week.tracker.activityCounts &&
+    //            expected.activitiesPerDay == week.tracker.activitiesPerDay;
+    // }
 } // namespace mobility

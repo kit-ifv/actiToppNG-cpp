@@ -70,8 +70,8 @@ namespace mobility {
 
         [[nodiscard]]
         std::size_t averageTimeCategory(
-            ActivityType type,
-            std::size_t day,
+            const ActivityType type,
+            const std::size_t day,
             const ActivityTracker &tracker
         ) const noexcept {
             const int count = tracker.countActivities(day, type);
@@ -110,16 +110,15 @@ namespace mobility {
         thread_local std::mt19937 rng{std::random_device{}()};
 
         static const auto workModel =
-            make_logit_choice_model(WorkTimeBudgetUtility{});
+                make_logit_choice_model(WorkTimeBudgetUtility{});
         static const auto educationModel =
-            make_logit_choice_model(EducationTimeBudgetUtility{});
+                make_logit_choice_model(EducationTimeBudgetUtility{});
         static const auto leisureModel =
-            make_logit_choice_model(LeisureTimeBudgetUtility{});
+                make_logit_choice_model(LeisureTimeBudgetUtility{});
         static const auto shoppingModel =
-            make_logit_choice_model(ShoppingTimeBudgetUtility{});
+                make_logit_choice_model(ShoppingTimeBudgetUtility{});
         static const auto transportModel =
-            make_logit_choice_model(TransportTimeBudgetUtility{});
-
+                make_logit_choice_model(TransportTimeBudgetUtility{});
 
 
         // WORK

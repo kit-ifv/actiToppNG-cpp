@@ -56,84 +56,90 @@ namespace mobility {
             return selected;
         }
     };
-inline void assign_main_duration(
-    const Person& person,
-    const Household& household,
-    const WeekRoutine& routine,
-    DurationCalculator& functions,
-    const TimeBudgets& budgets,
-    MobilityWeek& week,
-    std::size_t day,
-    Index tourIndex,
-    bool lead,
-    StickyDurationState& state
-) {
-    static const auto leadModel =
-        make_logit_choice_model(LeadActivityDurationUtility{});
-    static const auto majorModel =
-        make_logit_choice_model(MajorActivityDurationUtility{});
 
-    const Index activityIndex = week.tours[tourIndex].main_activity;
-    auto& activity = week.activities[activityIndex];
+    inline void assign_main_duration(
+        const Person &person,
+        const Household &household,
+        const WeekRoutine &routine,
+        DurationCalculator &functions,
+        const TimeBudgets &budgets,
+        const MobilityWeek &week,
+        const DayView &day,
+        TourView &tour,
+        bool lead,
+        StickyDurationState &state
+    ) {
+        static const auto leadModel =
+                make_logit_choice_model(LeadActivityDurationUtility{});
 
-    const auto bounds = functions.bounds(
-        person, household, routine, budgets,
-        week, day, tourIndex, activityIndex
-    );
+        static const auto majorModel =
+                make_logit_choice_model(MajorActivityDurationUtility{});
 
-    if (bounds.empty()) {
-        activity.duration = 1;
-        return;
-    }
-
-    const auto type = activity.type;
-    const bool fixedType =
-        type == ActivityType::WORK ||
-        type == ActivityType::EDUCATION;
-
-    const bool eligible =
-        fixedType &&
-        functions.use_standard_duration(
-            person, routine, week,
-            day, tourIndex, activityIndex, budgets
-        ) &&
-        functions.budget_fits(
-            budgets, week, day, tourIndex, activityIndex, bounds
+        auto &activity = tour.mainActivity();
+        const auto bounds = functions.bounds(
+            person, household, routine, budgets,
+            week, day, tour, activity
         );
 
-    auto& cached = state.previous[static_cast<std::size_t>(type)];
-
-    int duration;
-
-    if (eligible && cached && bounds.contains(*cached) &&
-        functions.reuse_previous()) {
-        duration = *cached;
-    } else {
-        if (lead) {
-            const auto category = leadModel.select(
-                functions.rng, person, week,
-                day, tourIndex, activityIndex, budgets
-            );
-
-            duration = leadActivityDurationHistograms[category]
-            .sample(functions.rng, bounds.min, bounds.max);
-        } else {
-            const auto category = majorModel.select(
-                functions.rng, person, week,
-                day, tourIndex, activityIndex, budgets
-            );
-
-            duration = majorActivityDurationHistograms[category]
-            .sample(functions.rng, bounds.min, bounds.max);
+        if (bounds.empty()) {
+            activity.duration = 1;
+            return;
         }
 
-        if (eligible)
-            cached = duration;
+        const auto type = activity.type;
+
+        const bool fixedType =
+                type == ActivityType::WORK ||
+                type == ActivityType::EDUCATION;
+
+        const bool eligible =
+                fixedType &&
+                functions.use_standard_duration(
+                    person, week,
+                    budgets, activity, tour, day
+                ) &&
+                functions.budget_fits(
+                    budgets, week,
+                    day, tour, activity, bounds
+                );
+
+        auto &cached = state.previous[static_cast<std::size_t>(type)];
+
+        int duration;
+
+        if (eligible && cached && bounds.contains(*cached) &&
+            functions.reuse_previous()) {
+            duration = *cached;
+        } else {
+            if (lead) {
+                const auto category = leadModel.select(
+                    functions.rng,
+                    person, week,
+                    budgets, activity, tour, day
+                );
+
+                duration = leadActivityDurationHistograms[category]
+                        .sample(functions.rng, bounds.min, bounds.max);
+            } else {
+                const auto category = majorModel.select(
+                    functions.rng,
+                    person, week,
+                    budgets, activity, tour, day
+                );
+
+                duration = majorActivityDurationHistograms[category]
+                        .sample(functions.rng, bounds.min, bounds.max);
+            }
+
+            if (eligible)
+                cached = duration;
+        }
+
+        assert(bounds.contains(duration));
+
+        activity.duration = static_cast<std::uint16_t>(duration);
     }
 
-    assert(bounds.contains(duration));
-    activity.duration = static_cast<std::uint16_t>(duration);
-}
     inline void generate_durations(
         const Person &person,
         const Household &household,
@@ -147,7 +153,10 @@ inline void assign_main_duration(
 
         StickyDurationState leadState;
         StickyDurationState majorState;
-
+        const bool result = std::ranges::none_of(week.activities, [](const Activity& item) {
+           return item.type == ActivityType::UNASSIGNED;
+        });
+        assert(result);
         // Pass 1: Lead activities
         for (std::size_t d = 0; d < 7; ++d) {
             const auto &day = week.days[d];
@@ -155,39 +164,31 @@ inline void assign_main_duration(
 
             assign_main_duration(
                 person, household, routine, functions, budgets,
-                week, d, day.tours.begin, true, leadState
+                week, day, day.mainTour(), true, leadState
             );
         }
 
         // Pass 2: Other main activities
-        for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = week.days[d];
-
-            for (Index t = day.tours.begin + (day.mobile() ? 1 : 0);
-                 t < day.tours.end; ++t) {
+        for (auto& day : week.days) {
+            // Skip the first tour, which was handled in the lead pass.
+            for (std::size_t t = 1; t < day.tours.size(); ++t) {
                 assign_main_duration(
                     person, household, routine, functions, budgets,
-                    week, d, t, false, majorState
+                    week, day, day.tours[t], false, majorState
                 );
             }
         }
 
         // Pass 3: Minor activities
-        for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = week.days[d];
-
-            for (Index t = day.tours.begin; t < day.tours.end; ++t) {
-                const auto &tour = week.tours[t];
-
-                for (Index a = tour.activities.begin;
-                     a < tour.activities.end; ++a) {
-                    if (a == tour.main_activity) continue;
-
-                    auto &activity = week.activities[a];
+        for (auto& day : week.days) {
+            for (auto& tour : day.tours) {
+                for (auto& activity : tour.activities) {
+                    if (&activity == &tour.mainActivity())
+                        continue;
 
                     const auto bounds = functions.bounds(
                         person, household, routine, budgets,
-                        week, d, t, a
+                        week, day, tour, activity
                     );
 
                     if (bounds.empty()) {
@@ -196,17 +197,18 @@ inline void assign_main_duration(
                     }
 
                     const auto category = minorModel.select(
-                        functions.rng, week, d, t, a, budgets
+                        functions.rng,
+                        week, budgets, activity, tour, day
                     );
 
                     const int duration =
-                            minorActivityDurationHistograms[category]
-                    .sample(functions.rng, bounds.min, bounds.max);
+                        minorActivityDurationHistograms[category].sample(
+                            functions.rng, bounds.min, bounds.max
+                        );
 
                     assert(bounds.contains(duration));
 
-                    activity.duration =
-                            static_cast<std::uint16_t>(duration);
+                    activity.duration = static_cast<std::uint16_t>(duration);
                 }
             }
         }
