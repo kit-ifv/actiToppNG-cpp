@@ -1,7 +1,5 @@
 #pragma once
 #include <array>
-
-#include "choice_config.hpp"
 #include "util/alias_histogram.hpp"
 #include "util/sparse_histogram.hpp"
 #include "util/cumulative_histogram.hpp"

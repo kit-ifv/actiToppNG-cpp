@@ -87,6 +87,15 @@ enum class CommuteDistanceCategory : std::uint8_t {
     OVER_50KM = 2, // Kotlin code 2  (d > 50)
 };
 
+enum class WeekTimeBudgetCategory : std::size_t {
+    CATEGORY_1 = 0,
+    CATEGORY_2 = 1,
+    CATEGORY_3 = 2,
+    CATEGORY_4 = 3,
+    CATEGORY_5 = 4,
+    OTHER = 5
+};
+
 enum class ActivityType : std::uint8_t {
     WORK = 0,
     LEISURE = 1,
@@ -96,6 +105,7 @@ enum class ActivityType : std::uint8_t {
     EDUCATION = 5,
     UNASSIGNED = 6
 };
+constexpr std::array<int, 6> defaultActivityTimes {472, 130, 41, 15, 278, 340};
 
 constexpr int defaultActivityTime(ActivityType type) {
     switch (type) {

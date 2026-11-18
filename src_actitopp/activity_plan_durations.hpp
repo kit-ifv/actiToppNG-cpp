@@ -27,47 +27,128 @@ namespace mobility {
         }
     };
 
-    struct StickyDurationState {
-        // Separate state per activity type.
-        std::array<std::optional<int>, 6> previous{};
+    struct StickyHistogram {
+        std::vector<int> history;
 
-        template<class Calculator>
-        int select(
-            ActivityType type,
-            DurationBounds bounds,
-            bool eligible,
-            Calculator &calculator
-        ) {
-            const auto index = static_cast<std::size_t>(type);
-            auto &cached = previous[index];
+        template<class RNG, class Histogram>
+        int sample(RNG &rng, const Histogram &histogram, int min, int max) {
+            double r = std::uniform_real_distribution<double>(0.0, 1.0)(rng);
 
-            // Reuse the previous eligible duration with probability 1/3.
-            if (eligible && cached && bounds.contains(*cached) &&
-                calculator.reuse_previous()) {
-                return *cached;
+            for (int previous: history) {
+                if (r < 1.0 / 3.0) {
+                    if (previous >= min && previous <= max)
+                        return record(previous);
+                    break;
+                }
+                r = (r - 1.0 / 3.0) * 1.5; // TODO What is this line doing
             }
 
-            const int selected = calculator.sample(bounds);
+            return record(histogram.sample(rng, min, max));
+        }
 
-            // Only eligible selections influence future sticky choices.
-            if (eligible)
-                cached = selected;
-
-            return selected;
+    private:
+        int record(int duration) {
+            history.push_back(duration);
+            return duration;
         }
     };
 
+    struct StickyDurationState {
+        std::array<std::vector<StickyHistogram>, ActivityTracker::TYPE_COUNT> byType;
+
+        template<class Table>
+        explicit StickyDurationState(const Table &table) {
+            for (auto &histograms: byType)
+                histograms.resize(table.size());
+        }
+
+        StickyHistogram &get(ActivityType type, std::size_t category) {
+            return byType[static_cast<std::size_t>(type)][category];
+        }
+    };
+
+    template<class RNG, class Utility, class Table>
+    int select_sticky_duration(
+        RNG &rng,
+        const Utility &utility,
+        const Table &table,
+        StickyDurationState &state,
+        ActivityType type,
+        int targetMinutes,
+        int min,
+        int max,
+        const Person &person,
+        const MobilityWeek &week,
+        const TimeBudgets &budgets,
+        const Activity &activity,
+        const TourView &tour,
+        const DayView &day
+    ) {
+        std::vector<float> utilities(table.size());
+
+        utility.utilities(
+            utilities.data(),
+            person, week, budgets, activity, tour, day
+        );
+
+        const auto middle = table.upper_bound(targetMinutes);
+        const auto first = middle > 0 ? middle - 1 : middle;
+        const auto last = std::min(middle + 1, table.size() - 1);
+
+        std::array<std::size_t, 3> candidates{};
+        std::array<double, 3> weights{};
+        std::size_t count = 0;
+
+        for (std::size_t i = first; i <= last; ++i) {
+            const auto begin = i == 0 ? 0 : table.ends[i - 1];
+            const auto end = table.ends[i];
+
+            // Exclude histograms with no supported values inside the bounds.
+            if (table.storage.elements[begin] > max ||
+                table.storage.elements[end - 1] < min)
+                continue;
+
+            candidates[count] = i;
+            weights[count] = i == middle
+                                 ? 1.1 * utilities[i]
+                                 : utilities[i];
+            ++count;
+        }
+
+        if (count == 0)
+            throw std::logic_error("No feasible sticky duration histogram");
+
+        // Stable softmax across at most three alternatives.
+        const double maximum = *std::max_element(
+            weights.begin(), weights.begin() + count
+        );
+
+        for (std::size_t i = 0; i < count; ++i)
+            weights[i] = std::exp(weights[i] - maximum);
+
+        const auto selected = std::discrete_distribution<std::size_t>(
+            weights.begin(), weights.begin() + count
+        )(rng);
+
+        const auto category = candidates[selected];
+
+        return state.get(type, category).sample(
+            rng, table[category], min, max
+        );
+    }
+
+    template<class Calculator, class StickyState>
     inline void assign_main_duration(
         const Person &person,
         const Household &household,
         const WeekRoutine &routine,
-        DurationCalculator &functions,
+        Calculator &functions,
         const TimeBudgets &budgets,
         const MobilityWeek &week,
-        const DayView &day,
+        DayView &day,
         TourView &tour,
         bool lead,
-        StickyDurationState &state
+        StickyState &state
     ) {
         static const auto leadModel =
                 make_logit_choice_model(LeadActivityDurationUtility{});
@@ -76,100 +157,133 @@ namespace mobility {
                 make_logit_choice_model(MajorActivityDurationUtility{});
 
         auto &activity = tour.mainActivity();
+
         const auto bounds = functions.bounds(
             person, household, routine, budgets,
             week, day, tour, activity
         );
 
         if (bounds.empty()) {
-            activity.duration = 1;
+            day.assignDuration(activity, 1);
             return;
         }
 
-        const auto type = activity.type;
-
         const bool fixedType =
-                type == ActivityType::WORK ||
-                type == ActivityType::EDUCATION;
+                activity.type == ActivityType::WORK ||
+                activity.type == ActivityType::EDUCATION;
 
         const bool eligible =
                 fixedType &&
                 functions.use_standard_duration(
-                    person, week,
-                    budgets, activity, tour, day
+                    person, week, budgets, activity, tour, day
                 ) &&
                 functions.budget_fits(
-                    budgets, week,
-                    day, tour, activity, bounds
+                    budgets, week, day, tour, activity, bounds
                 );
-
-        auto &cached = state.previous[static_cast<std::size_t>(type)];
 
         int duration;
 
-        if (eligible && cached && bounds.contains(*cached) &&
-            functions.reuse_previous()) {
-            duration = *cached;
-        } else {
+        if (eligible) {
+            const int targetMinutes = week.averageActivityTimesOfDay(day.index, activity.type); /* dayPlan.getBudget(activity.type) equivalent */;
+
             if (lead) {
-                const auto category = leadModel.select(
+                duration = select_sticky_duration(
                     functions.rng,
-                    person, week,
-                    budgets, activity, tour, day
+                    LeadActivityDurationUtility{},
+                    leadActivityDurationHistograms,
+                    state,
+                    activity.type, targetMinutes,
+                    bounds.min, bounds.max,
+                    person, week, budgets, activity, tour, day
+                );
+            } else {
+                duration = select_sticky_duration(
+                    functions.rng,
+                    MajorActivityDurationUtility{},
+                    majorActivityDurationHistograms,
+                    state,
+                    activity.type, targetMinutes,
+                    bounds.min, bounds.max,
+                    person, week, budgets, activity, tour, day
+                );
+            }
+        } else if (lead) {
+            const auto &histograms = leadActivityDurationHistograms;
+
+            const auto from = histograms.lower_bound(bounds.min);
+            const auto to = histograms.upper_bound(bounds.max);
+
+            if (from == to) {
+                duration = histograms[from].sample(
+                    functions.rng, bounds.min, bounds.max
+                );
+            } else {
+                const auto category = leadModel.select(
+                    functions.rng, from, to,
+                    person, week, budgets, activity, tour, day
                 );
 
-                duration = leadActivityDurationHistograms[category]
-                        .sample(functions.rng, bounds.min, bounds.max);
+                duration = histograms[category].sample(
+                    functions.rng, bounds.min, bounds.max
+                );
+            }
+        } else {
+            const auto &histograms = majorActivityDurationHistograms;
+
+            const auto from = histograms.lower_bound(bounds.min);
+            const auto to = histograms.upper_bound(bounds.max);
+
+            if (from == to) {
+                duration = histograms[from].sample(
+                    functions.rng, bounds.min, bounds.max
+                );
             } else {
                 const auto category = majorModel.select(
-                    functions.rng,
-                    person, week,
-                    budgets, activity, tour, day
+                    functions.rng, from, to,
+                    person, week, budgets, activity, tour, day
                 );
 
-                duration = majorActivityDurationHistograms[category]
-                        .sample(functions.rng, bounds.min, bounds.max);
+                duration = histograms[category].sample(
+                    functions.rng, bounds.min, bounds.max
+                );
             }
-
-            if (eligible)
-                cached = duration;
         }
 
         assert(bounds.contains(duration));
-
-        activity.duration = static_cast<std::uint16_t>(duration);
+        day.assignDuration(activity, duration);
     }
 
+    template<class Calculator>
     inline void generate_durations(
         const Person &person,
         const Household &household,
         const WeekRoutine &routine,
-        DurationCalculator &functions,
+        Calculator &functions,
         const TimeBudgets &budgets,
         MobilityWeek &week
     ) {
         static const auto minorModel =
                 make_logit_choice_model(MinorActivityDurationUtility{});
 
-        StickyDurationState leadState;
-        StickyDurationState majorState;
-        const bool result = std::ranges::none_of(week.activities, [](const Activity& item) {
-           return item.type == ActivityType::UNASSIGNED;
-        });
-        assert(result);
+        StickyDurationState leadState{leadActivityDurationHistograms};
+        StickyDurationState majorState{majorActivityDurationHistograms};
+
+        assert(std::ranges::none_of(week.activities, [](const Activity &item) {
+            return item.type == ActivityType::UNASSIGNED;
+            }));
         // Pass 1: Lead activities
         for (std::size_t d = 0; d < 7; ++d) {
-            const auto &day = week.days[d];
+            auto &day = week.days[d];
             if (!day.mobile()) continue;
 
             assign_main_duration(
                 person, household, routine, functions, budgets,
-                week, day, day.mainTour(), true, leadState
+                week, day, day.tours[0], true, leadState
             );
         }
 
         // Pass 2: Other main activities
-        for (auto& day : week.days) {
+        for (auto &day: week.days) {
             // Skip the first tour, which was handled in the lead pass.
             for (std::size_t t = 1; t < day.tours.size(); ++t) {
                 assign_main_duration(
@@ -180,9 +294,9 @@ namespace mobility {
         }
 
         // Pass 3: Minor activities
-        for (auto& day : week.days) {
-            for (auto& tour : day.tours) {
-                for (auto& activity : tour.activities) {
+        for (auto &day: week.days) {
+            for (auto &tour: day.tours) {
+                for (auto &activity: tour.activities) {
                     if (&activity == &tour.mainActivity())
                         continue;
 
@@ -195,20 +309,23 @@ namespace mobility {
                         activity.duration = 1;
                         continue;
                     }
+                    const auto to = minorActivityDurationHistograms.upper_bound(bounds.max);
 
-                    const auto category = minorModel.select(
-                        functions.rng,
-                        week, budgets, activity, tour, day
-                    );
+                    const auto category = to == 0
+                                              ? 0
+                                              : minorModel.select(
+                                                  functions.rng,
+                                                  0, to,
+                                                  week, budgets, activity, tour, day
+                                              );
 
                     const int duration =
-                        minorActivityDurationHistograms[category].sample(
-                            functions.rng, bounds.min, bounds.max
-                        );
+                            minorActivityDurationHistograms[category].sample(
+                                functions.rng, bounds.min, bounds.max
+                            );
 
                     assert(bounds.contains(duration));
-
-                    activity.duration = static_cast<std::uint16_t>(duration);
+                    day.assignDuration(activity, duration);
                 }
             }
         }

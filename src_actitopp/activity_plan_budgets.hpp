@@ -47,11 +47,18 @@ namespace mobility {
             }
         }
 
+        /*
+         * The Category Index is used in utility functions, but only up to some categories,
+         */
         [[nodiscard]]
-        std::size_t getCategoryIndex(ActivityType type) const noexcept {
+        WeekTimeBudgetCategory getCategoryIndex(const ActivityType type) const noexcept {
             const int category = getCategory(type);
-            assert(category >= 1 && category <= 5);
-            return static_cast<std::size_t>(category - 1);
+
+            assert(category >= 1);
+
+            return category <= 5
+                ? static_cast<WeekTimeBudgetCategory>(category - 1)
+                : WeekTimeBudgetCategory::OTHER;
         }
 
         [[nodiscard]]
@@ -99,15 +106,15 @@ namespace mobility {
         ) const;
     };
 
-
+    template<std::uniform_random_bit_generator RNG>
     [[nodiscard]] TimeBudgets generate_time_budgets(
         const Person &person,
         const Household &household,
         const WeekRoutine &routine,
-        const MobilityWeek &week
-
+        const MobilityWeek &week,
+        RNG& rng
     ) {
-        thread_local std::mt19937 rng{std::random_device{}()};
+
 
         static const auto workModel =
                 make_logit_choice_model(WorkTimeBudgetUtility{});

@@ -21,10 +21,11 @@ public:
         : utility_(std::move(utility)),
           strategy_(std::move(strategy)) {
     }
+
     template<class... Args>
         requires UtilityModel<U, Args...>
     [[nodiscard]] std::array<float, U::alternative_count>
-    utilities(const Args&... args) const {
+    utilities(const Args &... args) const {
         constexpr auto N = U::alternative_count;
 
         std::array<float, N> buffer{};
@@ -36,7 +37,7 @@ public:
     template<class RNG, class... Args>
         requires UtilityModel<U, Args...> &&
                  SelectionStrategy<S, RNG, U::alternative_count>
-    std::size_t select(RNG& rng, const Args&... args) const {
+    std::size_t select(RNG &rng, const Args &... args) const {
         constexpr std::size_t N = U::alternative_count;
 
         std::array<float, U::output_size> buffer;
@@ -50,14 +51,14 @@ public:
     }
 
     template<class RNG, class... Args>
-     requires UtilityModel<U, Args...> &&
-              SubrangeSelectionStrategy<S, RNG>
- std::size_t select(
-     RNG& rng,
-     std::size_t from,
-     std::size_t to,
-     const Args&... args
- ) const {
+        requires UtilityModel<U, Args...> &&
+                 SubrangeSelectionStrategy<S, RNG>
+    std::size_t select(
+        RNG &rng,
+        std::size_t from,
+        std::size_t to,
+        const Args &... args
+    ) const {
         constexpr auto N = U::alternative_count;
 
         if (from >= to || to > N)
@@ -68,19 +69,17 @@ public:
         utility_.utilities(buffer.data(), args...);
 
         return from + strategy_.select(
-            std::span<const float>{buffer.data() + from, to - from},
-            rng
-        );
+                   std::span<const float>{buffer.data() + from, to - from},
+                   rng
+               );
     }
-
-
 };
 
 template<class U>
 auto make_logit_choice_model(U utility = {}) {
     constexpr std::size_t N = U::alternative_count;
 
-    return ChoiceModel<U, MultinomialLogit<N>>{
+    return ChoiceModel<U, MultinomialLogit<N> >{
         std::move(utility),
         MultinomialLogit<N>{}
     };

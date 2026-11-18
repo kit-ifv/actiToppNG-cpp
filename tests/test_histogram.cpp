@@ -249,3 +249,26 @@ TEST(AliasHistogram, Properlowerbound) {
     EXPECT_EQ(2, exampleAlias.upper_bound(16));
 
 }
+
+TEST(AliasHistogram, DoesNotMissample) {
+    std::mt19937 rng{12345};
+    static constexpr std::array<int, 8> example_elements{
+        1, 2,3,4,5,6,7,8,
+    };
+
+    static constexpr std::array<int, 8> example_counts{
+        10, 20, 1, 5, 15, 30, 4, 5
+    };
+    static constexpr auto exampleAlias =
+    make_alias_histogram_table(
+        example_elements,
+        example_counts,
+        7
+    );
+    const auto x = exampleAlias[0];
+    for (int i =0; i < 100; ++i) {
+        auto result = x.sample(rng, 3, 4);
+        EXPECT_TRUE(result == 3 || result ==4);
+    }
+
+}

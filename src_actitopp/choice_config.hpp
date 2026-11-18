@@ -56,32 +56,32 @@ namespace fastchoice {
                 FASTCHOICEMODEL_BUDGET_HISTOGRAM_METHOD
             );
 
-    inline constexpr HistogramMethod lead_duration_histogram_method =
+    inline constexpr HistogramMethod lead_activity_duration_histogram_method =
             static_cast<HistogramMethod>(
                 FASTCHOICEMODEL_LEAD_DURATION_HISTOGRAM_METHOD
             );
 
-    inline constexpr HistogramMethod major_duration_histogram_method =
+    inline constexpr HistogramMethod major_activity_duration_histogram_method =
             static_cast<HistogramMethod>(
                 FASTCHOICEMODEL_MAJOR_DURATION_HISTOGRAM_METHOD
             );
 
-    inline constexpr HistogramMethod minor_duration_histogram_method =
+    inline constexpr HistogramMethod minor_activity_duration_histogram_method =
             static_cast<HistogramMethod>(
                 FASTCHOICEMODEL_MINOR_DURATION_HISTOGRAM_METHOD
             );
 
-    inline constexpr HistogramMethod first_tourstart_histogram_method =
+    inline constexpr HistogramMethod first_tour_start_histogram_method =
             static_cast<HistogramMethod>(
                 FASTCHOICEMODEL_FIRST_START_HISTOGRAM_METHOD
             );
 
-    inline constexpr HistogramMethod second_tourstart_histogram_method =
+    inline constexpr HistogramMethod second_tour_start_histogram_method =
             static_cast<HistogramMethod>(
                 FASTCHOICEMODEL_SECOND_START_HISTOGRAM_METHOD
             );
 
-    inline constexpr HistogramMethod other_tourstart_histogram_method =
+    inline constexpr HistogramMethod other_tour_start_histogram_method =
             static_cast<HistogramMethod>(
                 FASTCHOICEMODEL_OTHER_START_HISTOGRAM_METHOD
             );

@@ -30,8 +30,12 @@ namespace mobility {
         // histogram is needed here.
     };
 
+    template<std::uniform_random_bit_generator RNG>
     struct StartTimeCalculator {
-        std::mt19937 rng{std::random_device{}()};
+        RNG &rng;
+
+        explicit StartTimeCalculator(RNG &rng) : rng(rng) {
+        }
 
         // Select one preferred histogram for the entire week.
         // The caller already evaluates HasPreferredTourStartUtility.
@@ -100,6 +104,63 @@ namespace mobility {
             return total;
         }
 
+        [[nodiscard]]
+        static int lower_start_bound(
+            const MobilityWeek &week,
+            const DayView &day,
+            const TourView &tour
+        ) {
+            const int dayStart = static_cast<int>(day.index) * 1440;
+
+            const auto first = static_cast<std::size_t>(
+                tour.activities.data() - week.activities.data()
+            );
+
+            int required = week.tripDurations[first - 1];
+
+            // Walk backward until an activity with a fixed start is found.
+            for (std::size_t i = first; i-- > 0;) {
+                const auto &activity = week.activities[i];
+
+                if (activity.hasStart())
+                    return activity.start + activity.duration + required;
+
+                required += activity.duration;
+
+                if (i > 0)
+                    required += week.tripDurations[i - 1];
+            }
+
+            return dayStart + required;
+        }
+
+        /*
+         * The lastest start time for a tour, so that the day, under consideration of all trips and activities, can
+         * still be completed before the day end.
+         */
+        [[nodiscard]]
+        static int upper_start_bound(
+            const MobilityWeek &week,
+            const DayView &day,
+            const TourView &tour,
+            bool disregardDayEnd = false
+        ) {
+            const int dayEnd = static_cast<int>(day.index) * 1440
+                               + 1440 + (disregardDayEnd ? 180 : 0);
+
+            const auto first = static_cast<std::size_t>(
+                tour.activities.data() - week.activities.data()
+            );
+
+            const auto dayEndIndex = static_cast<std::size_t>(
+                day.activities.data() + day.activities.size()
+                - week.activities.data()
+            );
+
+            const int required = week.requiredDuration(first, dayEndIndex);
+            return dayEnd - required;
+        }
+
         // Returns inclusive, day-relative minute bounds.
         [[nodiscard]] StartBounds
         start_bounds(
@@ -109,70 +170,21 @@ namespace mobility {
             const TimeBudgets &budgets,
             const MobilityWeek &week,
             const DayView &day,
-            const TourView &tour
+            const TourView &tour,
+            bool disregardDayEnd = false
         ) const {
             const int dayStart = static_cast<int>(day.index) * 1440;
-            const int dayEnd = dayStart + 1440;
+            int lower = lower_start_bound(week, day, tour) - dayStart;
 
-            const auto activityIndex = [&](const Activity &activity) {
-                return static_cast<std::size_t>(
-                    &activity - week.activities.data()
-                );
-            };
-
-            // Trip from HOME to the first mobile activity.
-            const auto firstIndex = activityIndex(tour.activities.front());
-            const int incomingTrip = week.tripDurations[firstIndex - 1];
-
-            const int occupied = occupied_duration(week, tour);
-
-            int lower = dayStart + incomingTrip;
-            int upper = dayEnd - occupied;
-
-            // An already scheduled preceding tour must finish
-            // before the incoming trip of this tour.
-            const auto tourIndex = static_cast<std::size_t>(
-                &tour - day.tours.data()
-            );
-
-            if (tourIndex > 0) {
-                const auto &previous = day.tours[tourIndex - 1];
-
-                // HOME activity immediately after the previous tour.
-                const auto homeIndex = activityIndex(previous.activities.back()) + 1;
-                const int previousArrival = week.activities[homeIndex].start;
-
-                if (previousArrival >= 0) {
-                    lower = std::max(
-                        lower,
-                        previousArrival + incomingTrip
-                    );
-                }
+            int upper = upper_start_bound(week, day, tour, disregardDayEnd) - dayStart;
+            if (lower > upper) {
+                lower = lower_start_bound(week, day, tour) - dayStart;
             }
-
-            // Also respect an already scheduled following tour.
-            if (tourIndex + 1 < day.tours.size()) {
-                const auto &next = day.tours[tourIndex + 1];
-
-                const auto nextFirstIndex = activityIndex(
-                    next.activities.front()
-                );
-                const int nextStart = next.activities.front().start;
-
-                if (nextStart >= 0) {
-                    const int nextIncomingTrip =
-                            week.tripDurations[nextFirstIndex - 1];
-
-                    upper = std::min(
-                        upper,
-                        nextStart - nextIncomingTrip - occupied
-                    );
-                }
-            }
+            assert(lower <= upper);
 
             return {
-                lower - dayStart,
-                upper - dayStart
+                lower,
+                upper
             };
         }
 
@@ -241,7 +253,7 @@ namespace mobility {
                 throw std::logic_error(
                     "Tour overlaps preceding HOME arrival"
                 );
-                }
+            }
 
             int current = absoluteStart;
 
@@ -272,27 +284,27 @@ namespace mobility {
         };
 
         static void generate_start_times(
-            const Person& person,
-            const Household& household,
-            const WeekRoutine& routine,
-            StartTimeCalculator& functions,
-            const TimeBudgets& budgets,
-            MobilityWeek& week
+            const Person &person,
+            const Household &household,
+            const WeekRoutine &routine,
+            StartTimeCalculator &functions,
+            const TimeBudgets &budgets,
+            MobilityWeek &week
         ) {
             static const auto hasPreferredModel =
-                make_logit_choice_model(HasPreferredTourStartUtility{});
+                    make_logit_choice_model(HasPreferredTourStartUtility{});
 
             static const auto usePreferredModel =
-                make_logit_choice_model(UsePreferedTourStartUtility{});
+                    make_logit_choice_model(UsePreferedTourStartUtility{});
 
             static const auto firstModel =
-                make_logit_choice_model(FirstTourStarttimeHistogramUtility{});
+                    make_logit_choice_model(FirstTourStarttimeHistogramUtility{});
 
             static const auto secondModel =
-                make_logit_choice_model(SecondTourStarttimeHistogramUtility{});
+                    make_logit_choice_model(SecondTourStarttimeHistogramUtility{});
 
             static const auto otherModel =
-                make_logit_choice_model(OtherTourStarttimeHistogramUtility{});
+                    make_logit_choice_model(OtherTourStarttimeHistogramUtility{});
 
             // Once per person/week.
             std::optional<PreferredTourStart> preferred;
@@ -308,11 +320,11 @@ namespace mobility {
             }
 
             // Pass 1: First tour of each mobile day.
-            for (auto& day : week.days) {
+            for (auto &day: week.days) {
                 if (!day.mobile())
                     continue;
 
-                auto& tour = day.tours.front();
+                auto &tour = day.tours.front();
 
                 const auto bounds = functions.start_bounds(
                     person, household, routine, budgets,
@@ -330,19 +342,17 @@ namespace mobility {
                     if ((type == ActivityType::WORK ||
                          type == ActivityType::EDUCATION) &&
                         functions.preference_applicable(person, routine)) {
-
                         usePreferred = usePreferredModel.select(
-                            functions.rng, person, week,
-                            preferred->histogramStart, tour, day
-                        ) == 1;
-                        }
+                                           functions.rng, person, week,
+                                           preferred->histogramStart, tour, day
+                                       ) == 1;
+                    }
                 }
 
                 int start;
 
                 if (usePreferred &&
                     functions.preferred_intersects(*preferred, bounds)) {
-
                     // Kotlin consumes one random draw even though no
                     // histogram choice is necessary.
                     std::uniform_real_distribution<double> uniform(0.0, 1.0);
@@ -351,31 +361,50 @@ namespace mobility {
                     start = functions.sample_preferred(
                         *preferred, bounds
                     );
+                } else {
+                    const auto &histograms = firstTourStartHistograms;
+
+                    const auto from = histograms.lower_bound(bounds.min);
+                    const auto to = histograms.upper_bound(bounds.max);
+
+                    if (from > to) {
+                        throw std::logic_error("No feasible first tour histogram");
+                    }
+                    if (from == to) {
+                        // Emergency behaviour does not match
+                        start = std::uniform_int_distribution<int>(
+                            bounds.min, bounds.max
+                        )(functions.rng);
+                        // start = histograms[from].sample(functions.rng, bounds.min, bounds.max);
                     } else {
                         const auto category = firstModel.select(
-                            functions.rng, person, week, tour, day
+                            functions.rng,
+                            from, to,
+                            person, week, tour, day
                         );
 
-                        start = firstTourStartHistograms[category].sample(
+                        start = histograms[category].sample(
                             functions.rng, bounds.min, bounds.max
                         );
                     }
+                }
 
                 assert(bounds.contains(start));
 
+                int absolute_start = static_cast<int>(day.index) * 1440 + start;
                 functions.assign_tour_start(
                     week, tour,
-                    static_cast<int>(day.index) * 1440 + start
+                    absolute_start
                 );
             }
 
             // Pass 2: Second tour of each day.
             // Kotlin explicitly disables preference for this pass.
-            for (auto& day : week.days) {
+            for (auto &day: week.days) {
                 if (day.tours.size() < 2)
                     continue;
 
-                auto& tour = day.tours[1];
+                auto &tour = day.tours[1];
 
                 const auto bounds = functions.start_bounds(
                     person, household, routine, budgets,
@@ -385,11 +414,20 @@ namespace mobility {
                 if (bounds.empty())
                     throw std::logic_error("No feasible second tour start");
 
+                const auto &histograms = secondTourStartHistograms;
+
+                const auto from = histograms.lower_bound(bounds.min);
+                const auto to = histograms.upper_bound(bounds.max);
+
+                if (from >= to)
+                    throw std::logic_error("No feasible second tour histogram");
+
                 const auto category = secondModel.select(
-                    functions.rng, person, tour, day
+                    functions.rng, from, to,
+                    person, tour, day
                 );
 
-                const int start = secondTourstartHistograms[category].sample(
+                const int start = histograms[category].sample(
                     functions.rng, bounds.min, bounds.max
                 );
 
@@ -402,9 +440,9 @@ namespace mobility {
             }
 
             // Pass 3: All remaining tours.
-            for (auto& day : week.days) {
+            for (auto &day: week.days) {
                 for (std::size_t t = 2; t < day.tours.size(); ++t) {
-                    auto& tour = day.tours[t];
+                    auto &tour = day.tours[t];
 
                     const auto bounds = functions.start_bounds(
                         person, household, routine, budgets,
@@ -417,11 +455,23 @@ namespace mobility {
                         );
                     }
 
+                    const auto &histograms = otherTourStartHistograms;
+
+                    const auto from = histograms.lower_bound(bounds.min);
+                    const auto to = histograms.upper_bound(bounds.max);
+
+                    if (from >= to) {
+                        throw std::logic_error(
+                            "No feasible remaining tour histogram"
+                        );
+                    }
+
                     const auto category = otherModel.select(
-                        functions.rng, person, week, tour, day
+                        functions.rng, from, to,
+                        person, week, tour, day
                     );
 
-                    const int start = otherTourstartHistograms[category].sample(
+                    const int start = histograms[category].sample(
                         functions.rng, bounds.min, bounds.max
                     );
 
@@ -435,4 +485,4 @@ namespace mobility {
             }
         }
     };
-}// namespace mobility
+} // namespace mobility

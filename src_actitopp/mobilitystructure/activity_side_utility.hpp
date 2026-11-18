@@ -5,7 +5,6 @@
 #include "choice_config.hpp"
 #include "activity_plan.hpp"
 
-
 #include <array>
 
 inline constexpr std::array<float, 230> SideActivityTypeUtilityPackedWeights{

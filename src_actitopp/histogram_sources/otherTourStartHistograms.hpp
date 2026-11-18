@@ -1,7 +1,5 @@
 #pragma once
 #include <array>
-
-#include "choice_config.hpp"
 #include "util/alias_histogram.hpp"
 #include "util/sparse_histogram.hpp"
 #include "util/cumulative_histogram.hpp"
@@ -32,7 +30,7 @@ inline constexpr auto otherTourStartHistogramsDenseCumulative = make_cumulative_
 );
 
 template<fastchoice::HistogramMethod Method>
-constexpr auto selectotherTourHistograms() {
+constexpr auto selectOtherTourStartHistograms() {
     if constexpr (Method == fastchoice::HistogramMethod::ALIAS) {
         return otherTourStartHistogramsAlias;
     } else if constexpr (Method == fastchoice::HistogramMethod::SPARSE_CUMULATIVE) {
@@ -42,5 +40,5 @@ constexpr auto selectotherTourHistograms() {
     }
 }
 
-inline constexpr auto otherTourstartHistograms =
-    selectotherTourHistograms<fastchoice::other_tourstart_histogram_method>();
+inline constexpr auto otherTourStartHistograms =
+    selectOtherTourStartHistograms<fastchoice::other_tour_start_histogram_method>();

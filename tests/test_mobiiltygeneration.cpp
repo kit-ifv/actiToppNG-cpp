@@ -1,128 +1,80 @@
-//
-// Created by fi7528 on 12.11.2026.
-//
+
 
 #include "activity_plan.hpp"
-#include "week_routine.hpp"
 #include "enums/AgeCategory.hpp"
 #include "gtest/gtest.h"
 
 struct TestDecisions {
-    using Index = mobility::Index;
-
-    std::vector<ActivityType> mainActivities;
-    std::vector<Index> precursorTours;
-    std::vector<Index> successorTours;
-    std::vector<ActivityType> sideTourTypes;
-    std::vector<Index> precursorActivities;
-    std::vector<Index> successorActivities;
-    std::vector<ActivityType> secondaryTypes;
-
-    std::size_t sideTourPos = 0;
-    std::size_t precursorActivityPos = 0;
-    std::size_t successorActivityPos = 0;
-    std::size_t secondaryPos = 0;
-
-    template<class... Args>
-    ActivityType main_activity(std::size_t day, const Args &...) {
-        return mainActivities.at(day);
-    }
-
-    template<class... Args>
-    Index precursor_tours(std::size_t day, const Args &...) {
-        return precursorTours.at(day);
-    }
-
-    template<class... Args>
-    Index successor_tours(std::size_t day, const Args &...) {
-        return successorTours.at(day);
-    }
-
-    template<class... Args>
-    ActivityType side_tour_purpose(
-        std::size_t, Index, const Args &...
-    ) {
-        return sideTourTypes.at(sideTourPos++);
-    }
-
-    template<class... Args>
-    Index precursor_activities(
-        std::size_t, Index, const Args &...
-    ) {
-        return precursorActivities.at(precursorActivityPos++);
-    }
-
-    template<class... Args>
-    Index successor_activities(
-        std::size_t, Index, Index, const Args &...
-    ) {
-        return successorActivities.at(successorActivityPos++);
-    }
-
-    template<class Draft, class Person, class Household, class Routine>
     void secondary_activity_types(
-        std::size_t, Index,
-        const Draft &,
-        const Person &,
-        const Household &,
-        const Routine &,
+        const mobility::DayDraft& day,
+        const mobility::TourDraft& tour,
+        const mobility::MobilityDraft& draft,
+        const Person& person,
+        const Household& household,
+        const WeekRoutine& routine,
         std::span<ActivityType> preceding,
         std::span<ActivityType> following,
-        const mobility::MobilityWeek &
-    ) {
-        for (auto &type: preceding)
-            type = secondaryTypes.at(secondaryPos++);
-
-        for (auto &type: following)
-            type = secondaryTypes.at(secondaryPos++);
+        const mobility::MobilityWeek& week
+    ) const {
+        std::ranges::fill(preceding, ActivityType::LEISURE);
+        std::ranges::fill(following, ActivityType::LEISURE);
     }
 };
+TEST(MobilityWeek, ProperlyConstructedFromDraft) {
 
-TEST(Random, Stuff) {
-    TestDecisions decisions{
-        // Main activities, Monday through Sunday
-        .mainActivities = {
-            ActivityType::WORK,
-            ActivityType::HOME,
-            ActivityType::LEISURE,
-            ActivityType::HOME,
-            ActivityType::HOME,
-            ActivityType::HOME,
-            ActivityType::HOME
-        },
+    TestDecisions decisions;
+    mobility::MobilityDraft draft;
 
-        // One entry per day (including immobile days)
-        .precursorTours = {1, 0, 0, 0, 0, 0, 0},
-        .successorTours = {0, 0, 0, 0, 0, 0, 0},
+    // Day 0: WORK main tour, with one predecessor and one successor activity.
+    draft.days[0].main_type = ActivityType::WORK;
+    draft.days[0].predecessor_tours = 0;
+    draft.days[0].successor_tours = 0;
+    draft.days[0].tours = {0, 1};
+    draft.days[0].main_tour = 0;
 
-        // One side tour
-        .sideTourTypes = {ActivityType::SHOPPING},
+    // Day 1: TRANSPORT main tour, followed by a SHOPPING tour.
+    draft.days[1].main_type = ActivityType::TRANSPORT;
+    draft.days[1].predecessor_tours = 0;
+    draft.days[1].successor_tours = 1;
+    draft.days[1].tours = {1, 3};
+    draft.days[1].main_tour = 1;
 
-        // Two tours: shopping, work
-        .precursorActivities = {1, 1, 0},
-        .successorActivities = {1, 1, 0},
+    draft.tours = {
+        mobility::TourDraft{ActivityType::WORK,     1, 1, 0},
+        mobility::TourDraft{ActivityType::TRANSPORT,  0, 1, 0},
+        mobility::TourDraft{ActivityType::SHOPPING, 1, 0, 1}
+    };
+    Person person;
+    Household household;
+    WeekRoutine routine;
 
-        // Secondary types in callback order:
-        // shopping before, shopping after,
-        // work before, work after
-        .secondaryTypes = {
-            ActivityType::LEISURE,
-            ActivityType::LEISURE,
-            ActivityType::SHOPPING,
-            ActivityType::SHOPPING
-        }
+
+
+    auto week = mobility::build_mobility_week(
+        draft, person, household, routine, decisions
+    );
+
+    EXPECT_EQ(11, week.activities.size());
+    const std::vector expected = {
+        ActivityType::HOME,
+        ActivityType::LEISURE,
+        ActivityType::WORK,
+        ActivityType::LEISURE,
+        ActivityType::HOME,
+        ActivityType::TRANSPORT,
+        ActivityType::LEISURE,
+        ActivityType::HOME,
+        ActivityType::LEISURE,
+        ActivityType::SHOPPING,
+        ActivityType::HOME
     };
 
-    Person person{};
-    Household household{};
-    WeekRoutine routine{};
+    std::vector<ActivityType> actual;
+    for (const auto& activity : week.activities)
+        actual.push_back(activity.type);
 
-    auto week = mobility::generate_mobility_week(
-        person, household, routine, decisions
-    );
-    EXPECT_EQ(week.tracker.countActivities(ActivityType::LEISURE), 3);
-    assert(week.tours.size() == 2);
-    assert(week.activities.size() == 15);
-    assert(week.days[0].mobile());
-    assert(!week.days[1].mobile());
+    EXPECT_EQ(actual, expected);
+
+    EXPECT_EQ(1440 - 60 - 5, week.days[0].unassigned_minutes);
+
 }

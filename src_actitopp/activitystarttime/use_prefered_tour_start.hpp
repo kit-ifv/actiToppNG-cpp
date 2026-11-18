@@ -9,7 +9,7 @@
 
 #include <array>
 
-inline constexpr std::array<float, 78> UsePreferedTourStartUtilityPackedWeights{
+inline constexpr std::array<float, 80> UsePreferedTourStartUtilityPackedWeights{
     -0.2409f, 0.0f, // 0 | BASE: 0
     -0.8706f, 0.0f, // 1 | AGE: 0
     0.0f, 0.0f, // 2 | AGE: 1
@@ -45,10 +45,11 @@ inline constexpr std::array<float, 78> UsePreferedTourStartUtilityPackedWeights{
     -0.512f, 0.0f, // 32 | DURATION_TOUR: 3
     -0.9989f, 0.0f, // 33 | DURATION_TOUR: 4
     -1.0021f, 0.0f, // 34 | DURATION_TOUR: 5
-    0.0f, 0.0f, // 35 | DURATION_BEFORE_MAIN_TOUR: 0
-    0.8132f, 0.0f, // 36 | DURATION_BEFORE_MAIN_TOUR: 1
-    -0.3678f, 0.0f, // 37 | PRE_MAIN_TOUR_COUNT: 0
-    -0.2897f, 0.0f // 38 | POST_MAIN_TOUR_COUNT: 0
+    0.0f, 0.0f, // 35 | DURATION_TOUR: 6
+    0.0f, 0.0f, // 36 | DURATION_BEFORE_MAIN_TOUR: 0
+    0.8132f, 0.0f, // 37 | DURATION_BEFORE_MAIN_TOUR: 1
+    -0.3678f, 0.0f, // 38 | PRE_MAIN_TOUR_COUNT: 0
+    -0.2897f, 0.0f // 39 | POST_MAIN_TOUR_COUNT: 0
 };
 
 
@@ -58,7 +59,7 @@ template<bool Padded>
 struct UsePreferedTourStartUtilityImpl {
     static constexpr std::size_t alternative_count = 2;
     static constexpr std::size_t padded_alternative_count = 2;
-    static constexpr std::size_t row_count = 39;
+    static constexpr std::size_t row_count = 40;
     static constexpr std::size_t category_count = 7;
     static constexpr std::size_t stride = Padded ? padded_alternative_count : alternative_count;
     static constexpr std::size_t output_size = stride;
@@ -76,12 +77,12 @@ struct UsePreferedTourStartUtilityImpl {
     static constexpr std::size_t SPECIFIC_TOUR_STARTTIME_OFFSET = 26;
     static constexpr std::size_t SPECIFIC_TOUR_STARTTIME_ROWS = 3;
     static constexpr std::size_t DURATION_TOUR_OFFSET = 29;
-    static constexpr std::size_t DURATION_TOUR_ROWS = 6;
-    static constexpr std::size_t DURATION_BEFORE_MAIN_TOUR_OFFSET = 35;
+    static constexpr std::size_t DURATION_TOUR_ROWS = 7;
+    static constexpr std::size_t DURATION_BEFORE_MAIN_TOUR_OFFSET = 36;
     static constexpr std::size_t DURATION_BEFORE_MAIN_TOUR_ROWS = 2;
-    static constexpr std::size_t PRE_MAIN_TOUR_COUNT_OFFSET = 37;
+    static constexpr std::size_t PRE_MAIN_TOUR_COUNT_OFFSET = 38;
     static constexpr std::size_t PRE_MAIN_TOUR_COUNT_ROWS = 1;
-    static constexpr std::size_t POST_MAIN_TOUR_COUNT_OFFSET = 38;
+    static constexpr std::size_t POST_MAIN_TOUR_COUNT_OFFSET = 39;
     static constexpr std::size_t POST_MAIN_TOUR_COUNT_ROWS = 1;
     const float* __restrict weights =
         Padded ? UsePreferedTourStartUtilitySimdWeights.data() : UsePreferedTourStartUtilityPackedWeights.data();

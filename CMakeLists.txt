@@ -149,6 +149,7 @@ add_executable(actitopp
         src_actitopp/activitystarttime/start_time_categories.hpp
         src_actitopp/execution/mobility_decisions.hpp
         src_actitopp/execution/duration_calculator.hpp
+        src_actitopp/mobilitystructure/DayAmountTracker.hpp
 )
 
 target_include_directories(actitopp PRIVATE
@@ -156,6 +157,14 @@ target_include_directories(actitopp PRIVATE
 )
 
 target_link_libraries(actitopp PRIVATE fastchoice)
+
+target_compile_options(actitopp PRIVATE
+        $<$<CONFIG:RelWithDebInfo>:/O2 /Zi>
+)
+
+target_link_options(actitopp PRIVATE
+        $<$<CONFIG:RelWithDebInfo>:/DEBUG>
+)
 
 # ==========================================
 # GoogleTest
@@ -177,6 +186,7 @@ add_executable(unit_tests
         tests/test_working_days.cpp
         tests/test_histogram.cpp
         tests/test_mobiiltygeneration.cpp
+        tests/test_bounds_calculation.cpp
 )
 
 target_link_libraries(unit_tests PRIVATE

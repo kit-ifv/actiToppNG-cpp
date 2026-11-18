@@ -8,7 +8,7 @@
 
 #include <array>
 
-inline constexpr std::array<float, 550> SecondTourStarttimeHistogramUtilityPackedWeights{
+inline constexpr std::array<float, 561> SecondTourStarttimeHistogramUtilityPackedWeights{
     0.0f, -0.7873f, -1.3844f, -2.9008f, -3.7108f, -5.1068f, -6.2457f, -7.5827f, -9.473f, -10.9973f, -16.781f, // 0 | BASE: 0
     0.0f, -0.4142f, -0.394f, -0.3661f, -0.5653f, -0.4709f, -0.4024f, -0.2676f, -0.2176f, -0.0474f, 0.6226f, // 1 | EMPLOYMENT: 0
     0.0f, -0.2403f, -0.1908f, -0.2562f, -0.0226f, 0.0702f, 0.00854f, 0.0502f, 0.0947f, 0.3358f, 0.4228f, // 2 | EMPLOYMENT: 1
@@ -58,7 +58,8 @@ inline constexpr std::array<float, 550> SecondTourStarttimeHistogramUtilityPacke
     0.0f, 0.7453f, 1.2189f, 1.4411f, 1.4047f, 1.5753f, 1.7232f, 1.928f, 1.9796f, 1.7858f, 0.5044f, // 46 | DURATION_TOUR: 2
     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 47 | DURATION_TOUR: 3
     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 48 | DURATION_TOUR: 4
-    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f // 49 | DURATION_TOUR: 5
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, // 49 | DURATION_TOUR: 5
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f // 50 | DURATION_TOUR: 6
 };
 
 
@@ -68,7 +69,7 @@ template<bool Padded>
 struct SecondTourStarttimeHistogramUtilityImpl {
     static constexpr std::size_t alternative_count = 11;
     static constexpr std::size_t padded_alternative_count = 16;
-    static constexpr std::size_t row_count = 50;
+    static constexpr std::size_t row_count = 51;
     static constexpr std::size_t category_count = 8;
     static constexpr std::size_t stride = Padded ? padded_alternative_count : alternative_count;
     static constexpr std::size_t output_size = stride;
@@ -90,7 +91,7 @@ struct SecondTourStarttimeHistogramUtilityImpl {
     static constexpr std::size_t END_OF_PREVIOUS_TOUR_OFFSET = 34;
     static constexpr std::size_t END_OF_PREVIOUS_TOUR_ROWS = 10;
     static constexpr std::size_t DURATION_TOUR_OFFSET = 44;
-    static constexpr std::size_t DURATION_TOUR_ROWS = 6;
+    static constexpr std::size_t DURATION_TOUR_ROWS = 7;
     const float* __restrict weights =
         Padded ? SecondTourStarttimeHistogramUtilitySimdWeights.data() : SecondTourStarttimeHistogramUtilityPackedWeights.data();
 

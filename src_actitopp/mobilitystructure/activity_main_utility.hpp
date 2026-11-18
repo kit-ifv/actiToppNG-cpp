@@ -134,6 +134,14 @@ struct MainActivityUtilityImpl {
                 + days_educationValue * weights[DAYS_EDUCATION_OFFSET * stride + a]
                 + days_immobileValue * weights[DAYS_IMMOBILE_OFFSET * stride + a];
         }
+
+        if (day.index < 5) { // Monday–Friday
+            if (person.isAnywayEmployed())
+                out[static_cast<std::size_t>(ActivityType::WORK)] *= 1.3f;
+
+            if (person.isInEducation())
+                out[static_cast<std::size_t>(ActivityType::EDUCATION)] *= 1.3f;
+        }
     }
 };
 
