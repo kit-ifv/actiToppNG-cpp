@@ -84,10 +84,41 @@ mobility::MobilityWeek generate_person(const Person& person, const Household& ho
     );
     return week;
 }
+class PCG32 {
+    uint64_t state_ = 0;
+    uint64_t increment_ = 0xda3e39cb94b95bdbULL;
 
+public:
+    using result_type = uint32_t;
+
+    explicit PCG32(uint64_t seed) {
+        (*this)();
+        state_ += seed;
+        (*this)();
+    }
+
+    static constexpr result_type min() noexcept { return 0; }
+    static constexpr result_type max() noexcept {
+        return std::numeric_limits<result_type>::max();
+    }
+
+    result_type operator()() noexcept {
+        const uint64_t old = state_;
+        state_ = old * 6364136223846793005ULL + increment_;
+
+        const uint32_t xorshifted =
+            static_cast<uint32_t>(((old >> 18u) ^ old) >> 27u);
+
+        const uint32_t rotation =
+            static_cast<uint32_t>(old >> 59u);
+
+        return (xorshifted >> rotation) |
+               (xorshifted << ((-rotation) & 31u));
+    }
+};
 namespace fs = std::filesystem;
 int main() {
-    constexpr std::size_t N = 2500'000;
+    constexpr std::size_t N = 10'000'000;
     constexpr std::size_t BUFFER_SIZE = 1 << 20;
     const unsigned workerCount = std::max(1u, std::thread::hardware_concurrency());
     // Temporary directory, removed on exit.
@@ -97,7 +128,8 @@ int main() {
 
     fs::create_directories(outputDir);
 
-    std::mt19937 inputRng{42};
+    // std::mt19937 inputRng{42};
+    PCG32 inputRng{42};
 
     std::vector<Person> persons;
     std::vector<Household> households;

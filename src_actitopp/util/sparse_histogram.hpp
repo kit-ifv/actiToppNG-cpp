@@ -23,7 +23,7 @@ struct SparseCumulativeHistogram {
 private:
     template<class RNG>
     T sample_range(
-        RNG& rng,
+        RNG &rng,
         std::size_t first,
         std::size_t last
     ) const {
@@ -31,7 +31,7 @@ private:
             throw std::out_of_range("Empty histogram range");
 
         const double lower_mass =
-            first == 0 ? 0.0 : cdf[first - 1];
+                first == 0 ? 0.0 : cdf[first - 1];
 
         const double upper_mass = cdf[last - 1];
 
@@ -41,7 +41,7 @@ private:
         std::uniform_real_distribution<double> dist(0.0, 1.0);
 
         const double p =
-            lower_mass + dist(rng) * (upper_mass - lower_mass);
+                lower_mass + dist(rng) * (upper_mass - lower_mass);
 
         const auto begin = cdf.begin() + first;
         const auto end = cdf.begin() + last;
@@ -50,20 +50,20 @@ private:
 
         // Protect against rounding to the upper boundary.
         const std::size_t index = it == end
-            ? last - 1
-            : static_cast<std::size_t>(it - cdf.begin());
+                                      ? last - 1
+                                      : static_cast<std::size_t>(it - cdf.begin());
 
         return elements[index];
     }
 
 public:
     template<class RNG>
-    T sample(RNG& rng) const {
+    T sample(RNG &rng) const {
         return sample_range(rng, 0, elements.size());
     }
 
     template<class RNG>
-    T sample(RNG& rng, const T& lower, const T& upper) const {
+    T sample(RNG &rng, const T &lower, const T &upper) const {
         const auto first = std::lower_bound(
             elements.begin(), elements.end(), lower
         );
@@ -85,13 +85,13 @@ public:
             throw std::out_of_range("Histogram index out of range");
 
         const double previous =
-            index == 0 ? 0.0 : cdf[index - 1];
+                index == 0 ? 0.0 : cdf[index - 1];
 
         return static_cast<double>(cdf[index]) - previous;
     }
 
     [[nodiscard]]
-    double probability(const T& element) const {
+    double probability(const T &element) const {
         const auto it = std::lower_bound(
             elements.begin(), elements.end(), element
         );
@@ -161,6 +161,36 @@ struct SparseCumulativeHistogramTable {
         return i;
     }
 
+    [[nodiscard]]
+    std::size_t lower_bound(const T &target) const {
+        for (std::size_t i = 0; i < H; ++i) {
+            if (storage.elements[ends[i] - 1] >= target)
+                return i;
+        }
+        return H;
+    }
+
+    /**
+     * Return the index of the first histogram from the top which could feasibly contain the target as an element.
+     * Meaning that the lower bound of the histogram is smaller than the target. The lower bound of the histogram is
+     * defined by the end index minus one, which is the last element of the histogram before. All elements larger than
+     * the end point of the histogram before are considered valid elements of the current histogram, Thus if the target
+     * is greater than the end point of the histogram before, then it is the first histogram that can fulifill the upper
+     * bound -> And consequently all lower histograms also fulfill the upper bound.
+     *
+     * Remember this method is only to determine theoretical feasibility. And we can only assume infeasibility if the
+     * target provably lies outside the histogram.
+     * @param target
+     * @return
+     */
+    [[nodiscard]]
+    std::size_t upper_bound(const T &target) const {
+        for (std::size_t i = H; i > 1; --i) {
+            if (storage.elements[ends[i - 2] - 1] < target)
+                return i - 1;
+        }
+        return 0;
+    }
 };
 
 // Constructs the CDF for a single histogram.
@@ -200,8 +230,8 @@ constexpr void make_sparse_histogram(
 
 template<std::size_t N, class T, std::integral... Offsets>
 consteval auto make_sparse_histogram_table(
-    const std::array<T, N>& elements,
-    const std::array<int, N>& counts,
+    const std::array<T, N> &elements,
+    const std::array<int, N> &counts,
     Offsets... offsets
 ) {
     constexpr std::size_t H = sizeof...(Offsets) + 1;

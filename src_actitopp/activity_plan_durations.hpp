@@ -65,6 +65,11 @@ namespace mobility {
         StickyHistogram &get(ActivityType type, std::size_t category) {
             return byType[static_cast<std::size_t>(type)][category];
         }
+        void reset() noexcept {
+            for (auto& histories : byType)
+                for (auto& histogram : histories)
+                    histogram.history.clear();
+        }
     };
 
     template<class RNG, class Utility, class Table>
@@ -184,7 +189,9 @@ namespace mobility {
         int duration;
 
         if (eligible) {
-            const int targetMinutes = week.averageActivityTimesOfDay(day.index, activity.type); /* dayPlan.getBudget(activity.type) equivalent */;
+            const int targetMinutes = week.averageActivityTimesOfDay(day.index, activity.type);
+            /* dayPlan.getBudget(activity.type) equivalent */
+            ;
 
             if (lead) {
                 duration = select_sticky_duration(
@@ -265,9 +272,10 @@ namespace mobility {
         static const auto minorModel =
                 make_logit_choice_model(MinorActivityDurationUtility{});
 
-        StickyDurationState leadState{leadActivityDurationHistograms};
-        StickyDurationState majorState{majorActivityDurationHistograms};
-
+        thread_local StickyDurationState leadState{leadActivityDurationHistograms};
+        thread_local StickyDurationState majorState{majorActivityDurationHistograms};
+        leadState.reset();
+        majorState.reset();
         assert(std::ranges::none_of(week.activities, [](const Activity &item) {
             return item.type == ActivityType::UNASSIGNED;
             }));
