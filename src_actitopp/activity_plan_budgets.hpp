@@ -4,7 +4,6 @@
 
 #ifndef FASTCHOICEMODEL_ACTIVITY_PLAN_BUDGETS_HPP
 #define FASTCHOICEMODEL_ACTIVITY_PLAN_BUDGETS_HPP
-#include "activity_plan.hpp"
 #include "enums/AgeCategory.hpp"
 #include "choice_config.hpp"
 #include "fastchoice/choice_model.hpp"
@@ -18,6 +17,7 @@
 #include "timebudgets/shoppingbudget_utility.hpp"
 #include "timebudgets/transportbudget_utility.hpp"
 #include "timebudgets/workbudget_utility.hpp"
+#include "activity_plan.hpp"
 
 namespace mobility {
     struct TimeBudgets {
@@ -74,6 +74,19 @@ namespace mobility {
                     return -1;
             }
         }
+        [[nodiscard]]
+        int averageTimePerDay(
+            const ActivityType type,
+            const size_t day_index,
+            const ActivityTracker & activity_tracker
+            ) const {
+            if (type == ActivityType::HOME) return 1;
+            const auto count =  activity_tracker.countActivities(day_index, type);
+            assert(count > 0);
+            const int minutes = std::clamp(getBudget(type) / activity_tracker.countDays(type) / count, 1, 1440);
+            return minutes;
+
+        }
 
         [[nodiscard]]
         std::size_t averageTimeCategory(
@@ -81,10 +94,8 @@ namespace mobility {
             const std::size_t day,
             const ActivityTracker &tracker
         ) const noexcept {
-            const int count = tracker.countActivities(day, type);
-            assert(count > 0);
+            const int minutes = averageTimePerDay(type, day, tracker);
 
-            const int minutes = std::clamp(getBudget(type) / count, 1, 1440);
 
             if (minutes <= 14) return 0;
             if (minutes <= 29) return 1;

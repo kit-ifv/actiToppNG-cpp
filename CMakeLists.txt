@@ -150,6 +150,9 @@ add_executable(actitopp
         src_actitopp/execution/mobility_decisions.hpp
         src_actitopp/execution/duration_calculator.hpp
         src_actitopp/mobilitystructure/DayAmountTracker.hpp
+        src_actitopp/activity_plan_routine.hpp
+        src_actitopp/activity_for_person.hpp
+        src_actitopp/load_activity_times.hpp
 )
 
 target_include_directories(actitopp PRIVATE

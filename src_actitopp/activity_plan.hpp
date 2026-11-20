@@ -40,6 +40,16 @@ namespace mobility {
             ++activitiesPerDay[day][i];
         }
 
+        void unrecord(const size_t day, ActivityType type) noexcept {
+            assert(day < 7);
+            assert(type != ActivityType::UNASSIGNED);
+            if (type == ActivityType::HOME) return;
+            const auto i = static_cast<std::size_t>(type);
+            dayMasks[i] |= static_cast<std::uint8_t>(1u << day);
+            --activityCounts[i];
+            --activitiesPerDay[day][i];
+        }
+
         [[nodiscard]]
         int countDays(ActivityType type) const noexcept {
             return std::popcount(
@@ -184,7 +194,13 @@ namespace mobility {
 
         explicit DayView(std::size_t index) : index(index) {
         }
-        void assignDuration(Activity& activity, int duration) {
+
+        void assignDuration(Activity &activity, int duration) {
+            duration = std::clamp(
+                duration,
+                1,
+                static_cast<int>(activity.duration) + unassigned_minutes
+            );
             const int additional = duration - activity.duration;
 
             assert(duration >= 1);
@@ -193,6 +209,7 @@ namespace mobility {
             unassigned_minutes -= additional;
             activity.duration = duration;
         }
+
         [[nodiscard]]
         bool mobile() const noexcept {
             return !tours.empty();
@@ -233,10 +250,6 @@ namespace mobility {
         ActivityTracker tracker; // There will never be new activities, therefore the object shoulde be const.
         std::vector<std::uint16_t> tripDurations;
 
-        [[nodiscard]]
-        int averageActivityTimesOfDay(const size_t day_index, const ActivityType activity_type) const noexcept {
-            return tracker.activitiesPerDay[day_index][static_cast<size_t>(activity_type)];
-        }
 
         [[nodiscard]]
         int tripDurationsOfDay(const DayView &day) const noexcept {
@@ -426,7 +439,6 @@ namespace mobility {
 
             for (std::size_t i = from; i < to; ++i) {
                 total += activities[i].duration;
-
             }
 
             for (std::size_t i = from; i < to - 1; ++i)
@@ -524,11 +536,12 @@ namespace mobility {
             }
             return total_activities;
         }
+
         [[nodiscard]]
         Index currentTourCount() const noexcept {
             Index total = 0;
 
-            for (const auto& day : days) {
+            for (const auto &day: days) {
                 if (day.mobile()) {
                     total += 1 + day.predecessor_tours + day.successor_tours;
                 }
@@ -638,7 +651,6 @@ namespace mobility {
         }
     }
 
-
     template<class Decisions>
     [[nodiscard]]
     MobilityWeek build_mobility_week(
@@ -648,7 +660,6 @@ namespace mobility {
         const WeekRoutine &routine,
         Decisions &decisions
     ) {
-
         std::size_t total_activities = draft.numActivities();
         std::size_t total_tours = draft.currentTourCount();
         MobilityWeek result;
@@ -805,8 +816,6 @@ namespace mobility {
 
         assert(result.activities.size() == total_activities);
         load_trip_times(person, result);
-
-
         for (std::size_t i = 0; i < result.days.size(); ++i) {
             auto &day_view = result.days[i];
             day_view.index = i;
@@ -819,16 +828,14 @@ namespace mobility {
     }
 
 
-
-
-
     struct DayAmountTracker {
         int remainingPlacements;
         int counter;
 
-        explicit DayAmountTracker(const DayDraft& day, int minimumRequiredActivities = 0)
+        explicit DayAmountTracker(const DayDraft &day, int minimumRequiredActivities = 0)
             : remainingPlacements(minimumRequiredActivities - static_cast<int>(day.tours.size())),
-              counter(2 * static_cast<int>(day.tours.size())) {}
+              counter(2 * static_cast<int>(day.tours.size())) {
+        }
 
         [[nodiscard]]
         int minimum() const noexcept {
@@ -840,7 +847,6 @@ namespace mobility {
             --counter;
         }
     };
-
 
 
     template<class Decisions>
@@ -871,8 +877,6 @@ namespace mobility {
          */
         for (std::size_t d = 0; d < 7; ++d) {
             if (auto day_draft = draft.days[d]; day_draft.mobile()) {
-
-
                 day_draft.predecessor_tours = decisions.precursor_tours(
                     day_draft, draft, person, household, routine);
             }
@@ -960,5 +964,4 @@ namespace mobility {
 
         return build_mobility_week(draft, person, household, routine, decisions);
     }
-
 } // namespace mobility

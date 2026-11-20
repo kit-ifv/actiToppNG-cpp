@@ -55,7 +55,8 @@ inline constexpr std::array<float, 258> MainTourSuccessorAmountUtilityPackedWeig
 };
 
 
-inline constexpr auto MainTourSuccessorAmountUtilitySimdWeights = fastchoice::pad_weights<8, 6>(MainTourSuccessorAmountUtilityPackedWeights);
+inline constexpr auto MainTourSuccessorAmountUtilitySimdWeights = fastchoice::pad_weights<8, 6>(
+    MainTourSuccessorAmountUtilityPackedWeights);
 
 template<bool Padded>
 struct MainTourSuccessorAmountUtilityImpl {
@@ -90,16 +91,18 @@ struct MainTourSuccessorAmountUtilityImpl {
     static constexpr std::size_t AVG_NUM_TOURS_ROWS = 3;
     static constexpr std::size_t PRE_MAIN_TOUR_COUNT_OFFSET = 42;
     static constexpr std::size_t PRE_MAIN_TOUR_COUNT_ROWS = 1;
-    const float* __restrict weights =
-        Padded ? MainTourSuccessorAmountUtilitySimdWeights.data() : MainTourSuccessorAmountUtilityPackedWeights.data();
+    const float *__restrict weights =
+            Padded
+                ? MainTourSuccessorAmountUtilitySimdWeights.data()
+                : MainTourSuccessorAmountUtilityPackedWeights.data();
 
     void utilities(
-        float* __restrict out,
+        float *__restrict out,
         const Person &person,
         const Household &household,
         const WeekRoutine &weekRoutine,
         const mobility::MobilityDraft &mobilityDraft,
-        const mobility::DayDraft& day
+        const mobility::DayDraft &day
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
         assert(employmentCategoryIndex < EMPLOYMENT_ROWS);
@@ -127,20 +130,23 @@ struct MainTourSuccessorAmountUtilityImpl {
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 
-        const auto previous_day_zero_post_toursCategoryIndex = (day.index == 0 ||
- mobilityDraft.days[day.index - 1].successor_tours == 0);
+        const auto previous_day_zero_post_toursCategoryIndex = (day.index > 0 &&
+                                                                mobilityDraft.days[day.index - 1].successor_tours == 0);
         assert(previous_day_zero_post_toursCategoryIndex < PREVIOUS_DAY_ZERO_POST_TOURS_ROWS);
-        const auto previous_day_zero_post_toursRow = PREVIOUS_DAY_ZERO_POST_TOURS_OFFSET + previous_day_zero_post_toursCategoryIndex;
+        const auto previous_day_zero_post_toursRow =
+                PREVIOUS_DAY_ZERO_POST_TOURS_OFFSET + previous_day_zero_post_toursCategoryIndex;
 
         const auto previous_day_one_post_tourCategoryIndex = (day.index > 0 &&
- mobilityDraft.days[day.index - 1].successor_tours == 1);
+                                                              mobilityDraft.days[day.index - 1].successor_tours == 1);
         assert(previous_day_one_post_tourCategoryIndex < PREVIOUS_DAY_ONE_POST_TOUR_ROWS);
-        const auto previous_day_one_post_tourRow = PREVIOUS_DAY_ONE_POST_TOUR_OFFSET + previous_day_one_post_tourCategoryIndex;
+        const auto previous_day_one_post_tourRow =
+                PREVIOUS_DAY_ONE_POST_TOUR_OFFSET + previous_day_one_post_tourCategoryIndex;
 
         const auto avg_num_toursCategoryIndex = static_cast<std::size_t>((weekRoutine.averageAmountOfTours >= 1 &&
-        weekRoutine.averageAmountOfTours <= 2
-        ? static_cast<unsigned>(weekRoutine.averageAmountOfTours - 1)
-        : 2u));
+                                                                          weekRoutine.averageAmountOfTours <= 2
+                                                                              ? static_cast<unsigned>(
+                                                                                  weekRoutine.averageAmountOfTours - 1)
+                                                                              : 2u));
         assert(avg_num_toursCategoryIndex < AVG_NUM_TOURS_ROWS);
         const auto avg_num_toursRow = AVG_NUM_TOURS_OFFSET + avg_num_toursCategoryIndex;
 
@@ -149,18 +155,18 @@ struct MainTourSuccessorAmountUtilityImpl {
 
         for (std::size_t a = 0; a < stride; ++a) {
             out[a] =
-                  weights[BASE_OFFSET * stride + a]
-                + weights[employmentRow * stride + a]
-                + weights[ageRow * stride + a]
-                + weights[areaRow * stride + a]
-                + household_carsValue * weights[HOUSEHOLD_CARS_OFFSET * stride + a]
-                + weights[commute_distanceRow * stride + a]
-                + weights[dayRow * stride + a]
-                + weights[main_tour_activity_typeRow * stride + a]
-                + weights[previous_day_zero_post_toursRow * stride + a]
-                + weights[previous_day_one_post_tourRow * stride + a]
-                + weights[avg_num_toursRow * stride + a]
-                + pre_main_tour_countValue * weights[PRE_MAIN_TOUR_COUNT_OFFSET * stride + a];
+                    weights[BASE_OFFSET * stride + a]
+                    + weights[employmentRow * stride + a]
+                    + weights[ageRow * stride + a]
+                    + weights[areaRow * stride + a]
+                    + household_carsValue * weights[HOUSEHOLD_CARS_OFFSET * stride + a]
+                    + weights[commute_distanceRow * stride + a]
+                    + weights[dayRow * stride + a]
+                    + weights[main_tour_activity_typeRow * stride + a]
+                    + weights[previous_day_zero_post_toursRow * stride + a]
+                    + weights[previous_day_one_post_tourRow * stride + a]
+                    + weights[avg_num_toursRow * stride + a]
+                    + pre_main_tour_countValue * weights[PRE_MAIN_TOUR_COUNT_OFFSET * stride + a];
         }
     }
 };

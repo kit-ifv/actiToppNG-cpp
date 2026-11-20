@@ -189,7 +189,7 @@ namespace mobility {
         int duration;
 
         if (eligible) {
-            const int targetMinutes = week.averageActivityTimesOfDay(day.index, activity.type);
+            const int targetMinutes = budgets.averageTimePerDay(activity.type, day.index, week.tracker);
             /* dayPlan.getBudget(activity.type) equivalent */
             ;
 

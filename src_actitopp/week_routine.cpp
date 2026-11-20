@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include "activity_for_person.hpp"
 #include "activity_plan_durations.hpp"
 #include "activity_plan_starttimes.hpp"
 #include "execution/duration_calculator.hpp"
@@ -53,37 +54,7 @@ bool none_is_unassigned(const mobility::MobilityWeek &week) {
         return item.type == ActivityType::UNASSIGNED;
     });
 }
-template<std::uniform_random_bit_generator RNG>
-mobility::MobilityWeek generate_person(const Person& person, const Household& household, RNG& rng) {
-    const WeekRoutine routine(person, household, rng);
 
-    mobility::MobilityDecisions decisions{rng};
-
-    mobility::MobilityWeek week = mobility::generate_mobility_week(
-        person, household, routine, decisions
-    );
-
-    const mobility::TimeBudgets budgets = mobility::generate_time_budgets(
-        person, household, routine, week, rng
-    );
-
-    mobility::DurationCalculator durationCalculator{rng};
-
-    assert(none_is_unassigned(week));
-
-    mobility::generate_durations(
-        person, household, routine,
-        durationCalculator, budgets, week
-    );
-
-    mobility::StartTimeCalculator startCalculator{rng};
-
-    startCalculator.generate_start_times(
-        person, household, routine,
-        startCalculator, budgets, week
-    );
-    return week;
-}
 class PCG32 {
     uint64_t state_ = 0;
     uint64_t increment_ = 0xda3e39cb94b95bdbULL;

@@ -65,9 +65,11 @@ struct Household {
     std::uint8_t numMinorsUpTo10 = 0;
     std::uint8_t numMinorsBelow18 = 0;
     AreaType areaType = AreaType::UNKNOWN;
-    AreaCategory area_category = AreaCategory::OTHER;
+    AreaCategory area_category = AreaCategory::COUNT;
     std::uint8_t numberOfCars = 0;
-
+    void validate() {
+        area_category = categorize(areaType);
+    }
     template<class RNG>
     static Household random(RNG &rng) {
         Household h{};
@@ -124,18 +126,72 @@ constexpr Employment employmentFromCode(const int code) noexcept {
     }
 }
 
+constexpr EmploymentCategory employmentCategoryFrom(Employment value) noexcept {
+    switch (value) {
+        case Employment::FULLTIME:
+            return EmploymentCategory::FULLTIME;
+        case Employment::PARTTIME:
+        case Employment::MARGINAL:
+        case Employment::UNKNOWN_21:
+            return EmploymentCategory::ANY_PARTTIME;
+        case Employment::HOUSEKEEPER:
+        case Employment::UNOCCUPIED:
+            return EmploymentCategory::NOT_EARNING;
+        case Employment::STUDENT:
+        case Employment::STUDENT_PRIMARY:
+        case Employment::STUDENT_SECONDARY:
+        case Employment::STUDENT_TERTIARY:
+            return EmploymentCategory::STUDENT;
+        case Employment::VOCATIONAL:
+            return EmploymentCategory::VOCATIONAL;
+        case Employment::RETIRED:
+            return EmploymentCategory::RETIRED;
+        default:
+            return EmploymentCategory::OTHER;
+    }
+}
 
+constexpr  AgeCategory ageCategoryFrom(uint8_t age) noexcept {
+    if (age < 10) return AgeCategory::OTHER;
+    if (age <= 17) return AgeCategory::ageIn10to17;
+    if (age <= 25) return AgeCategory::ageIn18To25;
+    if (age <= 35) return AgeCategory::ageIn26To35;
+    if (age <= 50) return AgeCategory::ageIn36To50;
+    if (age <= 60) return AgeCategory::ageIn51to60;
+    if (age <= 70) return AgeCategory::ageIn61to70;
+    return AgeCategory::OTHER;
+}
+constexpr CommuteDistanceCategory commuteDistanceCategoryFrom(double distance) noexcept {
+    if (distance <= 5.0 && distance >= 0.0)
+        return CommuteDistanceCategory::IN_0_TO_5KM;
+
+    if (distance > 50.0)
+        return CommuteDistanceCategory::OVER_50KM;
+
+    return CommuteDistanceCategory::UNKNOWN;
+}
 struct Person {
     std::uint8_t age = 0;
     Gender gender = Gender::UNKNOWN;
     Employment employment = Employment::DEFINITELY_UNKNOWN;
-    EmploymentCategory employment_category = EmploymentCategory::OTHER;
-    AgeCategory age_category = AgeCategory::OTHER;
+    EmploymentCategory employment_category = EmploymentCategory::COUNT;
+    AgeCategory age_category = AgeCategory::COUNT;
     double commutingDistanceWork = 0.0;
     double commutingDistanceEducation = 0.0;
-    CommuteDistanceCategory commute_distance_category = CommuteDistanceCategory::UNKNOWN; // TODO make sure this is set
+    CommuteDistanceCategory commute_distance_category = CommuteDistanceCategory::COUNT; // TODO make sure this is set
 
     bool isAllowedToWork = true;
+
+    void validate() {
+        age_category = ageCategoryFrom(age);
+        employment_category = employmentCategoryFrom(employment);
+        commute_distance_category = commuteDistanceCategoryFrom(maxCommute());
+    }
+    void setEmployment(Employment value) {
+        employment = value;
+        employment_category = employmentCategoryFrom(value);
+    }
+
 
     [[nodiscard]]
     double maxCommute() const noexcept {

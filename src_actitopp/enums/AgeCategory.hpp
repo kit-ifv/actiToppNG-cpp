@@ -5,7 +5,7 @@
 #ifndef FASTCHOICEMODEL_AGECATEGORY_HPP
 #define FASTCHOICEMODEL_AGECATEGORY_HPP
 #include <cstdint>
-
+#include <numeric>
 
 
 /*
@@ -49,6 +49,8 @@ enum class EmploymentCategory : std::uint8_t {
     COUNT,
 };
 
+
+
 static constexpr std::size_t SINGULAR_EXPRESSION = 1;
 static constexpr std::size_t BOOLEAN_EXPRESSION = 2;
 static constexpr std::size_t EMPLOYMENT_ENUM_SIZE = 7;
@@ -85,6 +87,7 @@ enum class CommuteDistanceCategory : std::uint8_t {
     UNKNOWN = 0, // Kotlin code -1 (negative / unknown, or 5 < d <= 50)
     IN_0_TO_5KM = 1, // Kotlin code 1  (d <= 5.0)
     OVER_50KM = 2, // Kotlin code 2  (d > 50)
+    COUNT
 };
 
 enum class WeekTimeBudgetCategory : std::size_t {
@@ -106,6 +109,7 @@ enum class ActivityType : std::uint8_t {
     UNASSIGNED = 6
 };
 constexpr std::array<int, 6> defaultActivityTimes {472, 130, 41, 15, 278, 340};
+constexpr auto defaultActivityTimesSum = std::accumulate(defaultActivityTimes.begin(), defaultActivityTimes.end(), 0);
 
 constexpr int defaultActivityTime(ActivityType type) {
     switch (type) {

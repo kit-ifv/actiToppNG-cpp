@@ -56,7 +56,8 @@ inline constexpr std::array<float, 220> SideTourMainActivityUtilityPackedWeights
 };
 
 
-inline constexpr auto SideTourMainActivityUtilitySimdWeights = fastchoice::pad_weights<8, 5>(SideTourMainActivityUtilityPackedWeights);
+inline constexpr auto SideTourMainActivityUtilitySimdWeights = fastchoice::pad_weights<8, 5>(
+    SideTourMainActivityUtilityPackedWeights);
 
 template<bool Padded>
 struct SideTourMainActivityUtilityImpl {
@@ -87,15 +88,16 @@ struct SideTourMainActivityUtilityImpl {
     static constexpr std::size_t SHOPPING_DAY_COUNT_ROWS = 4;
     static constexpr std::size_t TRANSPORT_DAY_COUNT_OFFSET = 40;
     static constexpr std::size_t TRANSPORT_DAY_COUNT_ROWS = 4;
-    const float* __restrict weights =
-        Padded ? SideTourMainActivityUtilitySimdWeights.data() : SideTourMainActivityUtilityPackedWeights.data();
+    const float *__restrict weights =
+            Padded ? SideTourMainActivityUtilitySimdWeights.data() : SideTourMainActivityUtilityPackedWeights.data();
 
     void utilities(
-        float* __restrict out,
+        float *__restrict out,
         const Person &person,
         const mobility::MobilityDraft &mobilityDraft,
+        const WeekRoutine &routine,
         const mobility::TourDraft &tour,
-        const mobility::DayDraft& day
+        const mobility::DayDraft &day
     ) const {
         const auto employmentCategoryIndex = static_cast<std::size_t>(person.employment_category);
         assert(employmentCategoryIndex < EMPLOYMENT_ROWS);
@@ -109,8 +111,12 @@ struct SideTourMainActivityUtilityImpl {
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 
-        const auto tour_positionCategoryIndex = static_cast<std::size_t>((tour.ordinal < day.main_tour - day.tours.begin ? 0u :
- tour.ordinal > day.main_tour - day.tours.begin ? 2u : 1u));
+        const auto tour_positionCategoryIndex = static_cast<std::size_t>((tour.ordinal < day.main_tour - day.tours.begin
+                                                                              ? 0u
+                                                                              : tour.ordinal > day.main_tour - day.tours
+                                                                                      .begin
+                                                                                      ? 2u
+                                                                                      : 1u));
         assert(tour_positionCategoryIndex < TOUR_POSITION_ROWS);
         const auto tour_positionRow = TOUR_POSITION_OFFSET + tour_positionCategoryIndex;
 
@@ -118,35 +124,67 @@ struct SideTourMainActivityUtilityImpl {
         assert(tour_numberCategoryIndex < TOUR_NUMBER_ROWS);
         const auto tour_numberRow = TOUR_NUMBER_OFFSET + tour_numberCategoryIndex;
 
-        const auto work_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::WORK));
+        const auto work_day_countCategoryIndex = static_cast<std::size_t>(
+            routine.amountOfWorkingDays == 0
+                ? 0
+                : routine.amountOfWorkingDays == 1
+                      ? 1
+                      : routine.amountOfWorkingDays == 5
+                            ? 2
+                            : 3
+        );
         assert(work_day_countCategoryIndex < WORK_DAY_COUNT_ROWS);
         const auto work_day_countRow = WORK_DAY_COUNT_OFFSET + work_day_countCategoryIndex;
 
-        const auto education_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::EDUCATION));
+        const auto education_day_countCategoryIndex = static_cast<std::size_t>(
+           routine.amountOfEducationDays == 0
+               ? 0
+               : routine.amountOfEducationDays == 1
+                     ? 1
+                     : routine.amountOfEducationDays == 5
+                           ? 2
+                           : 3
+       );
         assert(education_day_countCategoryIndex < EDUCATION_DAY_COUNT_ROWS);
         const auto education_day_countRow = EDUCATION_DAY_COUNT_OFFSET + education_day_countCategoryIndex;
 
-        const auto shopping_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::SHOPPING));
+        const auto shopping_day_countCategoryIndex = static_cast<std::size_t>(
+           routine.amountOfShoppingDays == 0
+               ? 0
+               : routine.amountOfShoppingDays == 1
+                     ? 1
+                     : routine.amountOfShoppingDays == 5
+                           ? 2
+                           : 3
+       );
         assert(shopping_day_countCategoryIndex < SHOPPING_DAY_COUNT_ROWS);
         const auto shopping_day_countRow = SHOPPING_DAY_COUNT_OFFSET + shopping_day_countCategoryIndex;
 
-        const auto transport_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::TRANSPORT));
+        const auto transport_day_countCategoryIndex = static_cast<std::size_t>(
+           routine.amountOfServiceDays == 0
+               ? 0
+               : routine.amountOfServiceDays == 1
+                     ? 1
+                     : routine.amountOfServiceDays == 5
+                           ? 2
+                           : 3
+       );
         assert(transport_day_countCategoryIndex < TRANSPORT_DAY_COUNT_ROWS);
         const auto transport_day_countRow = TRANSPORT_DAY_COUNT_OFFSET + transport_day_countCategoryIndex;
 
 
         for (std::size_t a = 0; a < stride; ++a) {
             out[a] =
-                  weights[BASE_OFFSET * stride + a]
-                + weights[employmentRow * stride + a]
-                + weights[dayRow * stride + a]
-                + weights[main_tour_activity_typeRow * stride + a]
-                + weights[tour_positionRow * stride + a]
-                + weights[tour_numberRow * stride + a]
-                + weights[work_day_countRow * stride + a]
-                + weights[education_day_countRow * stride + a]
-                + weights[shopping_day_countRow * stride + a]
-                + weights[transport_day_countRow * stride + a];
+                    weights[BASE_OFFSET * stride + a]
+                    + weights[employmentRow * stride + a]
+                    + weights[dayRow * stride + a]
+                    + weights[main_tour_activity_typeRow * stride + a]
+                    + weights[tour_positionRow * stride + a]
+                    + weights[tour_numberRow * stride + a]
+                    + weights[work_day_countRow * stride + a]
+                    + weights[education_day_countRow * stride + a]
+                    + weights[shopping_day_countRow * stride + a]
+                    + weights[transport_day_countRow * stride + a];
         }
     }
 };

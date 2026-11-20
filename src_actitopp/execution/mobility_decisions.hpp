@@ -43,7 +43,7 @@ namespace mobility {
                     draft.tracker.countDays(ActivityType::EDUCATION) >=
                     routine.amountOfEducationDays;
             const std::size_t from = workSaturated ? 1 : 0;
-            const std::size_t to = educationSaturated ? 4 : 5;
+            const std::size_t to = educationSaturated ? 5 : 6;
             return as_activity(model.select(rng, from, to, person, household, routine, draft, day));
         }
 
@@ -56,7 +56,7 @@ namespace mobility {
                                 routine.averageAmountOfTours <= 2
                                     ? routine.averageAmountOfTours
                                     : 5; // Model's maximum alternative
-            return static_cast<Index>(model.select(rng, 0, maximum, person, routine, draft, day));
+            return static_cast<Index>(model.select(rng, 0, maximum + 1, person, routine, draft, day));
         }
 
         Index successor_tours(
@@ -70,7 +70,7 @@ namespace mobility {
                                     ? routine.averageAmountOfTours
                                     : 5; // Model's maximum alternative
 
-            return static_cast<Index>(model.select(rng, 0, maximum, person, household, routine, draft, day));
+            return static_cast<Index>(model.select(rng, 0, maximum + 1, person, household, routine, draft, day));
         }
 
         ActivityType side_tour_purpose(
@@ -93,10 +93,10 @@ namespace mobility {
                 tracker.activitiesPerDay[day.index][static_cast<std::size_t>(ActivityType::EDUCATION)] == 0;
 
             const std::size_t from = excludeWork ? 1 : 0;
-            const std::size_t to = excludeEducation ? 3 : 4;
+            const std::size_t to = excludeEducation ? 4 : 5;
 
             return as_outofhome_activity(
-                model.select(rng, from, to, person, draft, tour, day)
+                model.select(rng, from, to, person, draft, routine, tour, day)
             );
         }
 
@@ -137,7 +137,7 @@ namespace mobility {
                 tracker.activitiesPerDay[day.index][static_cast<std::size_t>(ActivityType::EDUCATION)] == 0;
 
             const std::size_t from = excludeWork ? 1 : 0;
-            const std::size_t to = excludeEducation ? 3 : 4;
+            const std::size_t to = excludeEducation ? 4 : 5;
             for (auto &type: preceding) {
                 type = as_outofhome_activity(model.select(rng,from ,to,  draft, true, tour, day));
                 if (type == ActivityType::HOME || type == ActivityType::UNASSIGNED)

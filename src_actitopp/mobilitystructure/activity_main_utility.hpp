@@ -98,11 +98,11 @@ struct MainActivityUtilityImpl {
         assert(dayCategoryIndex < DAY_ROWS);
         const auto dayRow = DAY_OFFSET + dayCategoryIndex;
 
-        const auto work_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::WORK));
+        const auto work_day_countCategoryIndex = weekRoutine.amountOfWorkingDays == 5 ? 2 : 3;
         assert(work_day_countCategoryIndex < WORK_DAY_COUNT_ROWS);
         const auto work_day_countRow = WORK_DAY_COUNT_OFFSET + work_day_countCategoryIndex;
 
-        const auto education_day_countCategoryIndex = static_cast<std::size_t>(mobilityDraft.tracker.countDaysCategory(ActivityType::EDUCATION));
+        const auto education_day_countCategoryIndex = weekRoutine.amountOfEducationDays == 5 ? 2: 3;
         assert(education_day_countCategoryIndex < EDUCATION_DAY_COUNT_ROWS);
         const auto education_day_countRow = EDUCATION_DAY_COUNT_OFFSET + education_day_countCategoryIndex;
 

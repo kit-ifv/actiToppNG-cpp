@@ -117,7 +117,7 @@ struct MainTourPrecursorAmountUtilityImpl {
         assert(main_tour_activity_typeCategoryIndex < MAIN_TOUR_ACTIVITY_TYPE_ROWS);
         const auto main_tour_activity_typeRow = MAIN_TOUR_ACTIVITY_TYPE_OFFSET + main_tour_activity_typeCategoryIndex;
 
-        const auto previous_day_zero_pre_toursCategoryIndex = (day.index == 0 ||
+        const auto previous_day_zero_pre_toursCategoryIndex = ( day.index > 0 &&
  mobilityDraft.days[day.index - 1].predecessor_tours == 0);
         assert(previous_day_zero_pre_toursCategoryIndex < PREVIOUS_DAY_ZERO_PRE_TOURS_ROWS);
         const auto previous_day_zero_pre_toursRow = PREVIOUS_DAY_ZERO_PRE_TOURS_OFFSET + previous_day_zero_pre_toursCategoryIndex;
