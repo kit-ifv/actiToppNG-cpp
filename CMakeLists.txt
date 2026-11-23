@@ -162,11 +162,11 @@ target_include_directories(actitopp PRIVATE
 target_link_libraries(actitopp PRIVATE fastchoice)
 
 target_compile_options(actitopp PRIVATE
-        $<$<CONFIG:RelWithDebInfo>:/O2 /Zi>
+        $<$<CONFIG:RelWithDebInfo>:/O2 /Zi >
 )
 
-target_link_options(actitopp PRIVATE
-        $<$<CONFIG:RelWithDebInfo>:/DEBUG>
+target_compile_options(actitopp PRIVATE
+        $<$<CONFIG:Release>:/O2 /Ob2 /Oi /arch:AVX2 /fp:fast /Qvec-report:2>
 )
 
 # ==========================================
