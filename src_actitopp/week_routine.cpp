@@ -49,7 +49,7 @@ WeekRoutine::WeekRoutine(const Person &person, const Household &household, RNG &
     averageAmountOfActivities = static_cast<int>(avg_activityamount_model.select(rng, person, household));
 }
 constexpr std::size_t MINUTES_PER_DAY = 1440;
-constexpr std::size_t MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
+constexpr std::size_t MINUTES_PER_WEEK = 8 * MINUTES_PER_DAY;
 constexpr std::size_t TYPES = mobility::ActivityTracker::TYPE_COUNT;
 
 struct ScheduleStatistics {
