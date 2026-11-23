@@ -876,18 +876,20 @@ namespace mobility {
          *
          */
         for (std::size_t d = 0; d < 7; ++d) {
-            if (auto day_draft = draft.days[d]; day_draft.mobile()) {
-                day_draft.predecessor_tours = decisions.precursor_tours(
+            if (auto& day_draft = draft.days[d]; day_draft.mobile()) {
+                auto precursor_tours = decisions.precursor_tours(
                     day_draft, draft, person, household, routine);
+                day_draft.predecessor_tours = precursor_tours;
             }
         }
         /* Step 3B: Determine the number of successor tours, potentially using the draft information for some shenanignas
          * (Up to the decisions implementation)
          */
         for (std::size_t d = 0; d < 7; ++d) {
-            if (auto day_draft = draft.days[d]; day_draft.mobile()) {
-                day_draft.successor_tours = decisions.successor_tours(
+            if (auto& day_draft = draft.days[d]; day_draft.mobile()) {
+                auto successor_tours = decisions.successor_tours(
                     day_draft, draft, person, household, routine);
+                day_draft.successor_tours = successor_tours;
             }
         }
 
@@ -908,6 +910,7 @@ namespace mobility {
 
             const Index tour_count =
                     1 + day.predecessor_tours + day.successor_tours;
+
 
             day.tours.end = absolute_tour_index + tour_count;
             day.main_tour = day.tours.begin + day.predecessor_tours;

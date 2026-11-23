@@ -71,7 +71,9 @@ public:
         const auto last = std::upper_bound(
             first, elements.end(), upper
         );
-
+        if (first == last) {
+            return std::uniform_int_distribution<T>(lower, upper)(rng);
+        }
         return sample_range(
             rng,
             static_cast<std::size_t>(first - elements.begin()),

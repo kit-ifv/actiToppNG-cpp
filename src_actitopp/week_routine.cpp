@@ -160,7 +160,7 @@ namespace fs = std::filesystem;
 
 
 int main() {
-    constexpr std::size_t N = 10'000'000;
+    constexpr std::size_t N = 100'000'000;
 
     const unsigned workerCount =
         std::max(1u, std::thread::hardware_concurrency());
@@ -175,8 +175,12 @@ int main() {
     households.reserve(N);
 
     for (std::size_t i = 0; i < N; ++i) {
-        persons.push_back(Person::random(inputRng));
-        households.push_back(Household::random(inputRng));
+        auto x = Person::random(inputRng);
+        x.validate();
+        persons.push_back(x);
+        auto household = Household::random(inputRng);
+        household.validate();
+        households.push_back(household);
     }
 
     std::vector<std::thread> workers;
@@ -262,6 +266,13 @@ int main() {
     std::cout << "Total: " << seconds << " s\n";
     std::cout << "Per person: " << seconds * 1e6 / N << " us\n";
     std::cout << "Throughput: " << N / seconds << " persons/s\n";
+
+    for (const auto& [model, counts] : choiceLogs()) {
+        std::cout << model << ":\n";
+
+        for (std::size_t i = 0; i < counts.size(); ++i)
+            std::cout << "  Choice " << i << ": " << counts[i] << '\n';
+    }
 }
 
 

@@ -161,13 +161,23 @@ target_include_directories(actitopp PRIVATE
 
 target_link_libraries(actitopp PRIVATE fastchoice)
 
-target_compile_options(actitopp PRIVATE
-        $<$<CONFIG:RelWithDebInfo>:/O2 /Zi >
-)
+if(MSVC)
+    target_compile_options(actitopp PRIVATE
+            $<$<CONFIG:RelWithDebInfo>:/O2 /Ob2 /Oi /fp:fast /arch:AVX2>
+    )
+    target_compile_options(actitopp PRIVATE
+            $<$<CONFIG:Release>:/O2 /Ob2 /Oi /arch:AVX2 /fp:fast /Qvec-report:2>
+    )
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(actitopp PRIVATE
+            $<$<CONFIG:RelWithDebInfo>:-O2 -g3 -fno-omit-frame-pointer -ffast-math -march=native>
+    )
+    target_compile_options(actitopp PRIVATE
+            $<$<CONFIG:Release>:-O3 -march=native -flto -ffast-math -fomit-frame-pointer -fno-math-errno -funsafe-math-optimizations>
+    )
 
-target_compile_options(actitopp PRIVATE
-        $<$<CONFIG:Release>:/O2 /Ob2 /Oi /arch:AVX2 /fp:fast /Qvec-report:2>
-)
+endif()
+
 
 # ==========================================
 # GoogleTest

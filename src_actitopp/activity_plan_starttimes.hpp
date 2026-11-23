@@ -419,13 +419,14 @@ namespace mobility {
                 const auto from = histograms.lower_bound(bounds.min);
                 const auto to = histograms.upper_bound(bounds.max);
 
-                if (from >= to)
+                if (from > to)
                     throw std::logic_error("No feasible second tour histogram");
-
-                const auto category = secondModel.select(
-                    functions.rng, from, to,
-                    person, tour, day
-                );
+                const auto category = (from == to)
+                    ? from
+                    : secondModel.select(
+                        functions.rng, from, to,
+                        person,  tour, day
+                    );
 
                 const int start = histograms[category].sample(
                     functions.rng, bounds.min, bounds.max
@@ -448,7 +449,9 @@ namespace mobility {
                         person, household, routine, budgets,
                         week, day, tour
                     );
-
+                    const int relativeMin = 0;
+                    const auto offset = bounds.min;
+                    const int relativeMax = bounds.max - offset;
                     if (bounds.empty()) {
                         throw std::logic_error(
                             "No feasible remaining tour start"
@@ -457,29 +460,32 @@ namespace mobility {
 
                     const auto &histograms = otherTourStartHistograms;
 
-                    const auto from = histograms.lower_bound(bounds.min);
-                    const auto to = histograms.upper_bound(bounds.max);
+                    const auto from = histograms.lower_bound(relativeMin);
+                    const auto to = histograms.upper_bound(relativeMax);
 
-                    if (from >= to) {
+                    if (relativeMax < relativeMin) {
                         throw std::logic_error(
                             "No feasible remaining tour histogram"
                         );
                     }
 
-                    const auto category = otherModel.select(
-                        functions.rng, from, to,
-                        person, week, tour, day
-                    );
+                    const auto category = (from == to)
+                        ? from
+                        : otherModel.select(
+                            functions.rng, from, to,
+                            person, week, tour, day
+                        );
 
                     const int start = histograms[category].sample(
-                        functions.rng, bounds.min, bounds.max
+                        functions.rng, relativeMin, relativeMax
                     );
 
-                    assert(bounds.contains(start));
 
+                    const int absoluteStart =
+                        static_cast<int>(day.index) * 1440 + offset + start;
                     functions.assign_tour_start(
                         week, tour,
-                        static_cast<int>(day.index) * 1440 + start
+                        absoluteStart
                     );
                 }
             }

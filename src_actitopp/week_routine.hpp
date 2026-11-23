@@ -79,7 +79,7 @@ struct Household {
         );
 
         h.numMinorsUpTo10 = static_cast<std::uint8_t>(
-            std::uniform_int_distribution<int>(0, h.numMinorsBelow18)(rng)
+            std::uniform_int_distribution<int>(0, 4)(rng)
         );
 
         h.numberOfCars = static_cast<std::uint8_t>(
@@ -232,14 +232,15 @@ struct Person {
     template<class RNG>
     static Person random(RNG &rng) {
         Person p{};
-        p.age = std::uniform_int_distribution<int>(18, 80)(rng);
+        p.age = std::uniform_int_distribution<int>(10, 100)(rng);
         p.gender = static_cast<Gender>(
             std::uniform_int_distribution<int>(0, 1)(rng)
         );
         p.employment = static_cast<Employment>(
             std::uniform_int_distribution<int>(0, 11)(rng)
         );
-
+        p.commutingDistanceWork = std::uniform_real_distribution<double>(0, 1)(rng);
+        p.commutingDistanceEducation = std::uniform_real_distribution<double>(0, 1)(rng);
         return p;
     }
 };
