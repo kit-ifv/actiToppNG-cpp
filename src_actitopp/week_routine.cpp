@@ -160,7 +160,7 @@ namespace fs = std::filesystem;
 
 
 int main() {
-    constexpr std::size_t N = 100'000'000;
+    constexpr std::size_t N = 10'000'000;
 
     const unsigned workerCount =
         std::max(1u, std::thread::hardware_concurrency());
@@ -274,6 +274,77 @@ int main() {
             std::cout << "  Choice " << i << ": " << counts[i] << '\n';
     }
 }
+
+// int main() {
+//     constexpr std::size_t N = 1'000'000;
+//
+//     // Generate inputs outside the timed section.
+//     PCG32 inputRng{42};
+//
+//     std::vector<Person> persons;
+//     std::vector<Household> households;
+//
+//     persons.reserve(N);
+//     households.reserve(N);
+//
+//     for (std::size_t i = 0; i < N; ++i) {
+//         auto person = Person::random(inputRng);
+//         person.validate();
+//         persons.push_back(person);
+//
+//         auto household = Household::random(inputRng);
+//         household.validate();
+//         households.push_back(household);
+//     }
+//
+//     std::mt19937 rng{42};
+//
+//     ScheduleStatistics statistics;
+//
+//     std::uint64_t checksum = 0;
+//     std::uint64_t totalActivities = 0;
+//
+//     const auto start = std::chrono::steady_clock::now();
+//
+//     for (std::size_t i = 0; i < N; ++i) {
+//         auto week = generate_person(
+//             persons[i], households[i], rng
+//         );
+//
+//         for (const auto& activity : week.activities) {
+//             statistics.record(activity);
+//
+//             checksum +=
+//                 static_cast<std::uint64_t>(activity.type) +
+//                 static_cast<std::uint64_t>(activity.start + 1) * 31 +
+//                 static_cast<std::uint64_t>(activity.duration) * 997;
+//         }
+//
+//         totalActivities += week.activities.size();
+//     }
+//
+//     const double seconds = std::chrono::duration<double>(
+//         std::chrono::steady_clock::now() - start
+//     ).count();
+//
+//     // Export outside the timed section.
+//     statistics.exportCsv("statistics_cpp");
+//
+//     std::cout << "Workers: 1\n";
+//     std::cout << "Persons: " << N << '\n';
+//     std::cout << "Activities: " << totalActivities << '\n';
+//     std::cout << "Checksum: " << checksum << '\n';
+//     std::cout << "Total: " << seconds << " s\n";
+//     std::cout << "Per person: " << seconds * 1e6 / N << " us\n";
+//     std::cout << "Throughput: " << N / seconds << " persons/s\n";
+//
+//     for (const auto& [model, counts] : choiceLogs()) {
+//         std::cout << model << ":\n";
+//
+//         for (std::size_t i = 0; i < counts.size(); ++i)
+//             std::cout << "  Choice " << i << ": " << counts[i] << '\n';
+//     }
+// }
 
 
 // int main() {

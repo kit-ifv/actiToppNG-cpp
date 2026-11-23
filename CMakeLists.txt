@@ -22,7 +22,8 @@ add_library(fastchoice INTERFACE)
 target_include_directories(fastchoice INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-
+find_package(MKL CONFIG REQUIRED)
+target_link_libraries(fastchoice INTERFACE MKL::MKL)
 target_compile_features(fastchoice INTERFACE cxx_std_20)
 
 # ==========================================
@@ -170,10 +171,12 @@ if(MSVC)
     )
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(actitopp PRIVATE
-            $<$<CONFIG:RelWithDebInfo>:-O2 -g3 -fno-omit-frame-pointer -ffast-math -march=native>
+            $<$<CONFIG:RelWithDebInfo>:-O2 -g3 -fno-omit-frame-pointer -ffast-math -march=native -fno-lto>
     )
     target_compile_options(actitopp PRIVATE
-            $<$<CONFIG:Release>:-O3 -march=native -flto -ffast-math -fomit-frame-pointer -fno-math-errno -funsafe-math-optimizations>
+            $<$<CONFIG:Release>:-O3 -march=native -flto -ffast-math -fomit-frame-pointer -fno-math-errno -funsafe-math-optimizations
+            -fopt-info-vec-optimized-missed
+            -fsave-optimization-record>
     )
 
 endif()
