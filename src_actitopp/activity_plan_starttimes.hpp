@@ -349,9 +349,10 @@ namespace mobility {
                 if (preferred) {
                     const auto type = tour.purpose();
 
+                    bool preference_applicable = functions.preference_applicable(person, routine);
                     if ((type == ActivityType::WORK ||
                          type == ActivityType::EDUCATION) &&
-                        functions.preference_applicable(person, routine)) {
+                        preference_applicable) {
                         usePreferred = usePreferredModel.select(
                                            functions.rng, person, week,
                                            preferred->histogramStart, tour, day
