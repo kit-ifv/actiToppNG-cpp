@@ -89,19 +89,19 @@ namespace mobility {
         }
 
         [[nodiscard]]
-        std::size_t averageTimeCategory(
+        std::size_t averageTimeCategoryWeighted(
             const ActivityType type,
             const std::size_t day,
             const ActivityTracker &tracker
         ) const noexcept {
             const int minutes = averageTimePerDay(type, day, tracker);
 
-
-            if (minutes <= 14) return 0;
-            if (minutes <= 29) return 1;
-            if (minutes <= 59) return 2;
-            if (minutes <= 119) return 3;
-            return 4; // OTHER
+            if (minutes < 1)   return 10; // No matching coefficient
+            if (minutes < 15)  return 0;
+            if (minutes < 30)  return 1;
+            if (minutes < 60)  return 2;
+            if (minutes < 480) return minutes / 60 + 2;
+            return 10; // No matching coefficient
         }
     };
 

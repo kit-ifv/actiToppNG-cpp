@@ -163,7 +163,7 @@ struct MajorActivityDurationUtilityImpl {
         assert(num_tours_in_dayCategoryIndex < NUM_TOURS_IN_DAY_ROWS);
         const auto num_tours_in_dayRow = NUM_TOURS_IN_DAY_OFFSET + num_tours_in_dayCategoryIndex;
 
-        const auto average_time_per_activityCategoryIndex = static_cast<std::size_t>(budgets.averageTimeCategory(
+        const auto average_time_per_activityCategoryIndex = static_cast<std::size_t>(budgets.averageTimeCategoryWeighted(
     activity.type,
     day.index,
     mobilityWeek.tracker
