@@ -9,9 +9,13 @@
 #include <cmath>
 #include <concepts>
 #include <cstddef>
+#include <mkl_vml_defines.h>
+#include <mkl_vml.h>    // Declares vmsExp, VML_LA
+#include <mkl_cblas.h>  // Declares cblas_sasum
 #include <random>
 #include <span>
 #include <stdexcept>
+
 [[nodiscard]] constexpr float fast_exp_neg(float x) noexcept {
     // Prevent IEEE-754 exponent underflow into subnormals/zeros/NaN
     x = std::max(x, -87.0f);
@@ -31,6 +35,7 @@
 
     return std::bit_cast<float>(bits);
 }
+
 template<std::size_t N>
 struct MultinomialLogit {
     static_assert(N > 0, "Choice set must not be empty");
@@ -39,7 +44,7 @@ struct MultinomialLogit {
     template<class RNG>
     [[nodiscard]] std::size_t select(
         std::span<const float, N> utilities,
-        RNG& rng
+        RNG &rng
     ) const {
         return select_impl(utilities, rng);
     }
@@ -48,18 +53,16 @@ struct MultinomialLogit {
     template<class RNG>
     [[nodiscard]] std::size_t select(
         std::span<const float> utilities,
-        RNG& rng
+        RNG &rng
     ) const {
         return select_impl(utilities, rng);
     }
 
 private:
-
-
     template<std::size_t Extent, class RNG>
     [[nodiscard]] std::size_t select_impl(
         std::span<const float, Extent> utilities,
-        RNG& rng
+        RNG &rng
     ) const {
         if constexpr (Extent == std::dynamic_extent) {
             if (utilities.empty() || utilities.size() > N) {
@@ -69,8 +72,13 @@ private:
             static_assert(Extent == N);
         }
 
+        auto max_element = std::ranges::max_element(utilities);
+        const auto max_index = std::distance(
+            utilities.begin(),
+            std::ranges::max_element(utilities)
+        );
         const float max =
-            *std::ranges::max_element(utilities);
+                *max_element;
 
         std::array<float, N> weights;
         float sum = 0.0f;
@@ -81,7 +89,55 @@ private:
         }
 
         float threshold =
-            std::generate_canonical<float, 53>(rng) * sum;
+                std::generate_canonical<float, 24>(rng) * sum;
+
+        for (std::size_t i = 0; i < utilities.size(); ++i) {
+            threshold -= weights[i];
+
+            if (threshold < 0.0f) {
+                return i;
+            }
+        }
+
+        // Guard against floating-point rounding.
+        return utilities.size() - 1;
+    }
+
+
+    template<std::size_t Extent, class RNG>
+    [[nodiscard]] std::size_t select_impl_experiment(
+        std::span<const float, Extent> utilities,
+        RNG &rng
+    ) const {
+        if constexpr (Extent == std::dynamic_extent) {
+            if (utilities.empty() || utilities.size() > N) {
+                throw std::invalid_argument("Invalid utility count");
+            }
+        } else {
+            static_assert(Extent == N);
+        }
+
+        const float max =
+                *std::ranges::max_element(utilities);
+
+        std::array<float, N> weights;
+        float sum = 0.0f;
+
+#pragma omp simd reduction(+:sum)
+        for (std::size_t i = 0; i < N; ++i) {
+            const float w = std::exp(utilities[i] - max);
+            weights[i] = w;
+            sum += w;
+        }
+        // for (std::size_t i = 0; i < utilities.size(); ++i) {
+        //     weights[i] = utilities[i] - max;
+        //     // sum += weights[i]; Calculate in a separate loopafterwards, shared state is the enemy of SIMD
+        // }
+        // vmsExp(N, weights.data(), weights.data(), VML_LA);
+        // const float sum =  cblas_sasum(N, weights.data(), 1);
+        // const float sum = std::accumulate(weights.begin(), weights.end(), .0f);
+        float threshold =
+                std::generate_canonical<float, 53>(rng) * sum;
 
         for (std::size_t i = 0; i < utilities.size(); ++i) {
             threshold -= weights[i];

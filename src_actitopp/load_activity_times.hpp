@@ -17,7 +17,7 @@ namespace mobility {
         auto assign = [&](DayView& day, Activity& activity) {
             day.assignDuration(
                 activity,
-                budgets.averageTimePerDay(activity.type, day.index, tracker)
+                budgets.averageTimePerDay(activity.type, day.index, tracker) / 2
             );
         };
 

@@ -11,11 +11,13 @@
 #include "selection/logit.hpp"
 #include "selection/selection_strategy.hpp"
 #include "utility/utility_model.hpp"
+
 template<class U>
 struct NoChoiceLogger {
     void operator()(std::size_t) const noexcept {
     }
 };
+
 template<std::size_t N>
 struct ChoiceCounter {
     std::array<std::uint64_t, N> counts{};
@@ -24,34 +26,46 @@ struct ChoiceCounter {
         ++counts[choice];
     }
 };
-
-inline auto& choiceLogs() {
-    static std::map<std::string, std::vector<std::uint64_t>> logs;
+struct ChoiceLog {
+    std::vector<std::uint64_t> choices;
+    std::map<std::pair<std::size_t, std::size_t>, std::uint64_t> ranges;
+};
+inline auto &choiceLogs() {
+    static std::map<std::string, ChoiceLog> logs;
     return logs;
 }
 
 template<class U>
 struct ChoiceLogger {
-    void operator()(std::size_t choice) const {
-        static auto& counts = choiceLogs().try_emplace(
+    void log(std::size_t choice, std::size_t from, std::size_t to) const {
+        static auto& log = choiceLogs().try_emplace(
             typeid(U).name(),
-            U::alternative_count,
-            std::uint64_t{0}
+            ChoiceLog{
+                std::vector<std::uint64_t>(U::alternative_count, 0),
+                {}
+            }
         ).first->second;
 
-        ++counts[choice];
+        ++log.choices[choice];
+        ++log.ranges[{from, to}];
+    }
+
+    void log(std::size_t choice) const {
+        log(choice, 0, U::alternative_count);
     }
 };
-template<class U, class S>
+
+template<class U, class S, class Logger>
 class ChoiceModel {
     [[msvc::no_unique_address]] U utility_;
     [[msvc::no_unique_address]] S strategy_;
-
+    [[msvc::no_unique_address]] Logger logger_;
 
 public:
-    ChoiceModel(U utility, S strategy)
+    ChoiceModel(U utility, S strategy, Logger logger)
         : utility_(std::move(utility)),
-          strategy_(std::move(strategy)) {
+          strategy_(std::move(strategy)),
+          logger_(std::move(logger)) {
     }
 
     template<class... Args>
@@ -80,6 +94,7 @@ public:
             std::span<const float, N>{buffer.data(), N},
             rng
         );
+        logger_.log(select);
         return select;
     }
 
@@ -102,9 +117,10 @@ public:
         utility_.utilities(buffer.data(), args...);
 
         auto select = from + strategy_.select(
-                           std::span<const float>{buffer.data() + from, to - from},
-                           rng
-                       );
+                          std::span<const float>{buffer.data() + from, to - from},
+                          rng
+                      );
+        logger_.log(select, from, to);
         return select;
     }
 };
@@ -113,9 +129,10 @@ template<class U>
 auto make_logit_choice_model(U utility = {}) {
     constexpr std::size_t N = U::alternative_count;
 
-    return ChoiceModel<U, MultinomialLogit<N>>{
+    return ChoiceModel<U, MultinomialLogit<N>, ChoiceLogger<U>>{
         std::move(utility),
         MultinomialLogit<N>{},
+        ChoiceLogger<U> {}
     };
 }
 #endif //FASTCHOICEMODEL_CHOICE_MODEL_HPP

@@ -174,7 +174,10 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             $<$<CONFIG:RelWithDebInfo>:-O2 -g3 -fno-omit-frame-pointer -ffast-math -march=native -fno-lto>
     )
     target_compile_options(actitopp PRIVATE
-            $<$<CONFIG:Release>:-O3 -march=native -flto -ffast-math -fomit-frame-pointer -fno-math-errno -funsafe-math-optimizations
+            $<$<CONFIG:Release>:-O3 -march=native -flto -fomit-frame-pointer
+#            -ffast-math
+#            -fno-math-errno
+#            -funsafe-math-optimizations
             -fopt-info-vec-optimized-missed
             -fsave-optimization-record>
     )

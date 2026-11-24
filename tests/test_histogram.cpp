@@ -81,7 +81,7 @@ TEST(HistogramCreation, AliasTableFromIntegerCounts) {
     static_assert(table[0].elements[0] == 1);
     static_assert(table[1].elements[0] == 4);
     static_assert(table[1].elements[2] == 8);
-
+    EXPECT_EQ(table.upper_bound(1000), 1);
     std::mt19937 rng{12345};
 
     for (int i = 0; i < 1000; ++i) {

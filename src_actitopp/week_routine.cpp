@@ -160,10 +160,10 @@ namespace fs = std::filesystem;
 
 
 int main() {
-    constexpr std::size_t N = 10'000'000;
+    constexpr std::size_t N = 1'000'000;
 
-    const unsigned workerCount =
-        std::max(1u, std::thread::hardware_concurrency());
+    const unsigned workerCount =1;
+        // std::max(1u, std::thread::hardware_concurrency());
 
     // Generate inputs outside the timed section.
     PCG32 inputRng{42};
@@ -267,11 +267,17 @@ int main() {
     std::cout << "Per person: " << seconds * 1e6 / N << " us\n";
     std::cout << "Throughput: " << N / seconds << " persons/s\n";
 
-    for (const auto& [model, counts] : choiceLogs()) {
+    for (const auto& [model, log]: choiceLogs()) {
         std::cout << model << ":\n";
 
-        for (std::size_t i = 0; i < counts.size(); ++i)
-            std::cout << "  Choice " << i << ": " << counts[i] << '\n';
+        std::cout << " Choices:\n";
+        for (std::size_t i = 0; i < log.choices.size(); ++i) {
+            std:: cout << "    " << i << ": " << log.choices[i] << '\n';
+        }
+        std::cout << " Input ranges:\n";
+        for (const auto& [range, count]: log.ranges) {
+            std::cout << "    [" << range.first << ", " << range.second << "): " << count << '\n';
+        }
     }
 }
 
