@@ -390,7 +390,7 @@ namespace mobility {
                     } else {
                         const auto category = firstModel.select(
                             functions.rng,
-                            from, to,
+                            from, to + 1,
                             person, week, tour, day
                         );
 
@@ -435,7 +435,7 @@ namespace mobility {
                 const auto category = (from == to)
                                           ? from
                                           : secondModel.select(
-                                              functions.rng, from, to,
+                                              functions.rng, from, to + 1,
                                               person, tour, day
                                           );
 
@@ -483,7 +483,7 @@ namespace mobility {
                     const auto category = (from == to)
                                               ? from
                                               : otherModel.select(
-                                                  functions.rng, from, to,
+                                                  functions.rng, from, to + 1,
                                                   person, week, tour, day
                                               );
 
