@@ -6,35 +6,34 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <concepts>
 #include <cstddef>
-#include <mkl_vml_defines.h>
-#include <mkl_vml.h>    // Declares vmsExp, VML_LA
-#include <mkl_cblas.h>  // Declares cblas_sasum
+
 #include <random>
 #include <span>
 #include <stdexcept>
 
-[[nodiscard]] constexpr float fast_exp_neg(float x) noexcept {
-    // Prevent IEEE-754 exponent underflow into subnormals/zeros/NaN
-    x = std::max(x, -87.0f);
-
-    // Split x * log2(e) into integer part `i` and fractional part `f` in [0, 1)
-    constexpr float log2e = 1.4426950408889634f;
-    const float t = x * log2e;
-    const float fi = std::floor(t);
-    const float f = t - fi;
-
-    // 3rd-degree minimax polynomial approximating 2^f on [0, 1) (~0.03% max relative error)
-    const float p = ((0.05550410866f * f + 0.24022650695f) * f + 0.69314718056f) * f + 1.0f;
-
-    // Add integer exponent `i` directly into the IEEE-754 float exponent bits
-    const auto bits = std::bit_cast<std::uint32_t>(p) +
-                      (static_cast<std::uint32_t>(static_cast<std::int32_t>(fi)) << 23);
-
-    return std::bit_cast<float>(bits);
-}
+// [[nodiscard]] constexpr float fast_exp_neg(float x) noexcept {
+//     // Prevent IEEE-754 exponent underflow into subnormals/zeros/NaN
+//     x = std::max(x, -87.0f);
+//
+//     // Split x * log2(e) into integer part `i` and fractional part `f` in [0, 1)
+//     constexpr float log2e = 1.4426950408889634f;
+//     const float t = x * log2e;
+//     const float fi = std::floor(t);
+//     const float f = t - fi;
+//
+//     // 3rd-degree minimax polynomial approximating 2^f on [0, 1) (~0.03% max relative error)
+//     const float p = ((0.05550410866f * f + 0.24022650695f) * f + 0.69314718056f) * f + 1.0f;
+//
+//     // Add integer exponent `i` directly into the IEEE-754 float exponent bits
+//     const auto bits = std::bit_cast<std::uint32_t>(p) +
+//                       (static_cast<std::uint32_t>(static_cast<std::int32_t>(fi)) << 23);
+//
+//     return std::bit_cast<float>(bits);
+// }
 
 template<std::size_t N>
 struct MultinomialLogit {

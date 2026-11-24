@@ -4,7 +4,9 @@
 
 #ifndef FASTCHOICEMODEL_ACTIVITY_PLAN_DURATIONS_HPP
 #define FASTCHOICEMODEL_ACTIVITY_PLAN_DURATIONS_HPP
+#include <iostream>
 #include <optional>
+#include <ostream>
 
 #include "activity_plan.hpp"
 #include "activity_plan_budgets.hpp"
@@ -31,23 +33,35 @@ namespace mobility {
         std::vector<int> history;
 
         template<class RNG, class Histogram>
-        int sample(RNG &rng, const Histogram &histogram, int min, int max) {
+        int sample(
+            RNG& rng,
+            const Histogram& histogram,
+            int min,
+            int max
+        ) const {
             double r = std::uniform_real_distribution<double>(0.0, 1.0)(rng);
 
-            for (int previous: history) {
+            for (auto it = history.rbegin(); it != history.rend(); ++it) {
                 if (r < 1.0 / 3.0) {
-                    if (previous >= min && previous <= max)
-                        return record(previous);
+                    if (*it >= min && *it <= max)
+                        return *it;
                     break;
                 }
-                r = (r - 1.0 / 3.0) * 1.5; // TODO What is this line doing
+
+                r = (r - 1.0 / 3.0) * 1.5;
             }
 
-            return record(histogram.sample(rng, min, max));
+            return histogram.sample(rng, min, max);
         }
 
-    private:
-        int record(int duration) {
+        template<class RNG, class Histogram>
+        int sampleAndRecord(
+            RNG& rng,
+            const Histogram& histogram,
+            int min,
+            int max
+        ) {
+            const int duration = sample(rng, histogram, min, max);
             history.push_back(duration);
             return duration;
         }
@@ -72,96 +86,110 @@ namespace mobility {
         }
     };
 
-    template<class RNG, class Utility, class Table>
+    template<class RNG, class Model, class Table>
     int select_sticky_duration(
-        RNG &rng,
-        const Utility &utility,
-        const Table &table,
-        StickyDurationState &state,
+        RNG& rng,
+        const Model& model,
+        const Table& table,
+        StickyDurationState& state,
         ActivityType type,
         int targetMinutes,
         int min,
         int max,
-        const Person &person,
-        const MobilityWeek &week,
-        const TimeBudgets &budgets,
-        const Activity &activity,
-        const TourView &tour,
-        const DayView &day
+        const Person& person,
+        const MobilityWeek& week,
+        const TimeBudgets& budgets,
+        const Activity& activity,
+        const TourView& tour,
+        const DayView& day
     ) {
-        std::vector<float> utilities(table.size());
+        const auto middle = table.upper_bound(targetMinutes);
 
-        utility.utilities(
-            utilities.data(),
+        auto first = middle > 0 ? middle - 1 : middle;
+        auto last = std::min(middle + 1, table.size() - 1);
+
+        // Exclude neighboring histograms outside the feasible bounds.
+        while (first < middle &&
+               table.storage.elements[table.ends[first] - 1] < min) {
+            ++first;
+               }
+
+        while (last > middle) {
+            const auto begin = last == 0 ? 0 : table.ends[last - 1];
+
+            if (table.storage.elements[begin] <= max)
+                break;
+
+            --last;
+        }
+
+        // ChoiceModel uses an exclusive upper bound.
+        const auto category = model.selectModified(
+            rng,
+            first,
+            last + 1,
+            [middle](std::size_t i, float utility) {
+                return i == middle ? 1.1f * utility : utility;
+            },
             person, week, budgets, activity, tour, day
         );
 
-        const auto middle = table.upper_bound(targetMinutes);
-        const auto first = middle > 0 ? middle - 1 : middle;
-        const auto last = std::min(middle + 1, table.size() - 1);
-
-        std::array<std::size_t, 3> candidates{};
-        std::array<double, 3> weights{};
-        std::size_t count = 0;
-
-        for (std::size_t i = first; i <= last; ++i) {
-            const auto begin = i == 0 ? 0 : table.ends[i - 1];
-            const auto end = table.ends[i];
-
-            // Exclude histograms with no supported values inside the bounds.
-            if (table.storage.elements[begin] > max ||
-                table.storage.elements[end - 1] < min)
-                continue;
-
-            candidates[count] = i;
-            weights[count] = i == middle
-                                 ? 1.1 * utilities[i]
-                                 : utilities[i];
-            ++count;
-        }
-
-        if (count == 0)
-            throw std::logic_error("No feasible sticky duration histogram");
-
-        // Stable softmax across at most three alternatives.
-        const double maximum = *std::max_element(
-            weights.begin(), weights.begin() + count
-        );
-
-        for (std::size_t i = 0; i < count; ++i)
-            weights[i] = std::exp(weights[i] - maximum);
-
-        const auto selected = std::discrete_distribution<std::size_t>(
-            weights.begin(), weights.begin() + count
-        )(rng);
-
-        const auto category = candidates[selected];
-
-        return state.get(type, category).sample(
+        return state.get(type, category).sampleAndRecord(
             rng, table[category], min, max
         );
     }
+    template<class RNG, class Model, class Table, class StickyState, class... Args>
+    int select_main_duration(
+        RNG& rng,
+        const Model& model,
+        const Table& histograms,
+        StickyState& state,
+        bool sticky,
+        ActivityType type,
+        int targetMinutes,
+        int min,
+        int max,
+        const Args&... args
+    ) {
+        if (sticky) {
+            return select_sticky_duration(
+                rng, model, histograms, state,
+                type, targetMinutes, min, max,
+                args...
+            );
+        }
 
+        const auto from = histograms.lower_bound(min);
+        const auto to = histograms.upper_bound(max);
+
+        const auto category = from == to
+            ? from
+            : model.select(rng, from, to, args...);
+
+        return state.get(type, category).sample(
+            rng, histograms[category], min, max
+        );
+    }
     template<class Calculator, class StickyState>
     inline void assign_main_duration(
-        const Person &person,
-        const Household &household,
-        const WeekRoutine &routine,
-        Calculator &functions,
-        const TimeBudgets &budgets,
-        const MobilityWeek &week,
-        DayView &day,
-        TourView &tour,
+        const Person& person,
+        const Household& household,
+        const WeekRoutine& routine,
+        Calculator& functions,
+        const TimeBudgets& budgets,
+        const MobilityWeek& week,
+        DayView& day,
+        TourView& tour,
         bool lead,
-        StickyState &state
+        StickyState& state
     ) {
         static const auto leadModel =
-                make_logit_choice_model(LeadActivityDurationUtility{});
+            make_logit_choice_model(LeadActivityDurationUtility{});
 
         static const auto majorModel =
-                make_logit_choice_model(MajorActivityDurationUtility{});
+            make_logit_choice_model(MajorActivityDurationUtility{});
 
-        auto &activity = tour.mainActivity();
+        auto& activity = tour.mainActivity();
 
         const auto bounds = functions.bounds(
             person, household, routine, budgets,
@@ -174,87 +202,41 @@ namespace mobility {
         }
 
         const bool fixedType =
-                activity.type == ActivityType::WORK ||
-                activity.type == ActivityType::EDUCATION;
+            activity.type == ActivityType::WORK ||
+            activity.type == ActivityType::EDUCATION;
 
-        const bool eligible =
-                fixedType &&
-                functions.use_standard_duration(
-                    person, week, budgets, activity, tour, day
-                ) &&
-                functions.budget_fits(
-                    budgets, week, day, tour, activity, bounds
-                );
+        const bool sticky =
+            fixedType &&
+            functions.use_standard_duration(
+                person, week, budgets, activity, tour, day
+            ) &&
+            functions.budget_fits(
+                budgets, week, day, tour, activity, bounds
+            );
+        const int targetMinutes = sticky
+            ? budgets.averageTimePerDay(
+                activity.type, day.index, week.tracker
+            )
+            : 0;
 
-        int duration;
+        const auto choose = [&](const auto& model, const auto& histograms) {
+            return select_main_duration(
+                functions.rng,
+                model,
+                histograms,
+                state,
+                sticky,
+                activity.type,
+                targetMinutes,
+                bounds.min,
+                bounds.max,
+                person, week, budgets, activity, tour, day
+            );
+        };
 
-        if (eligible) {
-            const int targetMinutes = budgets.averageTimePerDay(activity.type, day.index, week.tracker);
-            /* dayPlan.getBudget(activity.type) equivalent */
-            ;
-
-            if (lead) {
-                duration = select_sticky_duration(
-                    functions.rng,
-                    LeadActivityDurationUtility{},
-                    leadActivityDurationHistograms,
-                    state,
-                    activity.type, targetMinutes,
-                    bounds.min, bounds.max,
-                    person, week, budgets, activity, tour, day
-                );
-            } else {
-                duration = select_sticky_duration(
-                    functions.rng,
-                    MajorActivityDurationUtility{},
-                    majorActivityDurationHistograms,
-                    state,
-                    activity.type, targetMinutes,
-                    bounds.min, bounds.max,
-                    person, week, budgets, activity, tour, day
-                );
-            }
-        } else if (lead) {
-            const auto &histograms = leadActivityDurationHistograms;
-
-            const auto from = histograms.lower_bound(bounds.min);
-            const auto to = histograms.upper_bound(bounds.max);
-
-            if (from == to) {
-                duration = histograms[from].sample(
-                    functions.rng, bounds.min, bounds.max
-                );
-            } else {
-                const auto category = leadModel.select(
-                    functions.rng, from, to,
-                    person, week, budgets, activity, tour, day
-                );
-
-                duration = histograms[category].sample(
-                    functions.rng, bounds.min, bounds.max
-                );
-            }
-        } else {
-            const auto &histograms = majorActivityDurationHistograms;
-
-            const auto from = histograms.lower_bound(bounds.min);
-            const auto to = histograms.upper_bound(bounds.max);
-
-            if (from == to) {
-                duration = histograms[from].sample(
-                    functions.rng, bounds.min, bounds.max
-                );
-            } else {
-                const auto category = majorModel.select(
-                    functions.rng, from, to,
-                    person, week, budgets, activity, tour, day
-                );
-
-                duration = histograms[category].sample(
-                    functions.rng, bounds.min, bounds.max
-                );
-            }
-        }
+        const int duration = lead
+            ? choose(leadModel, leadActivityDurationHistograms)
+            : choose(majorModel, majorActivityDurationHistograms);
 
         assert(bounds.contains(duration));
         day.assignDuration(activity, duration);

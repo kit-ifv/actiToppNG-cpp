@@ -308,12 +308,22 @@ namespace mobility {
 
             // Once per person/week.
             std::optional<PreferredTourStart> preferred;
-
-            const auto hasPreferred = hasPreferredModel.select(
-                functions.rng, person, household, week
+            const bool hasRelevantMainActivity = std::ranges::any_of(
+                week.tours,
+                [](const TourView &tour) {
+                    const auto type = tour.mainActivity().type;
+                    return type == ActivityType::WORK ||
+                           type == ActivityType::EDUCATION;
+                }
             );
 
-            if (hasPreferred == 1) {
+            const bool hasPreferred =
+                (person.isAnywayEmployed() || person.isInEducation()) &&
+                hasRelevantMainActivity
+                    ? hasPreferredModel.select(functions.rng, person, household, week) == 1
+                    : false;
+
+            if (hasPreferred) {
                 preferred = functions.preferred_tour_start(
                     person, household, routine, budgets, week
                 );
@@ -422,11 +432,11 @@ namespace mobility {
                 if (from > to)
                     throw std::logic_error("No feasible second tour histogram");
                 const auto category = (from == to)
-                    ? from
-                    : secondModel.select(
-                        functions.rng, from, to,
-                        person,  tour, day
-                    );
+                                          ? from
+                                          : secondModel.select(
+                                              functions.rng, from, to,
+                                              person, tour, day
+                                          );
 
                 const int start = histograms[category].sample(
                     functions.rng, bounds.min, bounds.max
@@ -470,11 +480,11 @@ namespace mobility {
                     }
 
                     const auto category = (from == to)
-                        ? from
-                        : otherModel.select(
-                            functions.rng, from, to,
-                            person, week, tour, day
-                        );
+                                              ? from
+                                              : otherModel.select(
+                                                  functions.rng, from, to,
+                                                  person, week, tour, day
+                                              );
 
                     const int start = histograms[category].sample(
                         functions.rng, relativeMin, relativeMax
@@ -482,7 +492,7 @@ namespace mobility {
 
 
                     const int absoluteStart =
-                        static_cast<int>(day.index) * 1440 + offset + start;
+                            static_cast<int>(day.index) * 1440 + offset + start;
                     functions.assign_tour_start(
                         week, tour,
                         absoluteStart

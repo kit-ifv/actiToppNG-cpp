@@ -22,8 +22,6 @@ add_library(fastchoice INTERFACE)
 target_include_directories(fastchoice INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-find_package(MKL CONFIG REQUIRED)
-target_link_libraries(fastchoice INTERFACE MKL::MKL)
 target_compile_features(fastchoice INTERFACE cxx_std_20)
 
 # ==========================================

@@ -121,17 +121,21 @@ namespace mobility {
 
     struct TourView {
         std::span<Activity> activities;
+        Activity* preceding_home = nullptr;
         Index main_activity = invalid_index;
         Index ordinal = 0; // Position within the day, starting at zero.
 
-        std::size_t previousTourEndCategory() const noexcept {
-            const int start = activities[-1].start;
+        [[nodiscard]] std::size_t previousTourEndCategory() const noexcept {
+            assert(preceding_home != nullptr);
+
+            const int start = preceding_home->start;
             assert(start >= 0);
 
             const int hour = (start % 1440) / 60;
             return hour >= 12 && hour <= 18
                        ? static_cast<std::size_t>(hour - 12)
                        : 7;
+
         }
 
         [[nodiscard]]
@@ -766,6 +770,15 @@ namespace mobility {
                 result.tours.data() + tourBegin,
                 tourEnd - tourBegin
             );
+            for (auto& tour : day.tours) {
+                auto* first = tour.activities.data();
+
+                assert(!tour.activities.empty());
+                assert(first > day.activities.data());
+
+                tour.preceding_home = first - 1;
+                assert(tour.preceding_home->type == ActivityType::HOME);
+            }
         }
         // Secondary types: process days and tours chronologically,
         // as StandardImplementation does. Each callback writes to its final slots.

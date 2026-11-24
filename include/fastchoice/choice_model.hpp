@@ -26,10 +26,12 @@ struct ChoiceCounter {
         ++counts[choice];
     }
 };
+
 struct ChoiceLog {
     std::vector<std::uint64_t> choices;
     std::map<std::pair<std::size_t, std::size_t>, std::uint64_t> ranges;
 };
+
 inline auto &choiceLogs() {
     static std::map<std::string, ChoiceLog> logs;
     return logs;
@@ -38,7 +40,7 @@ inline auto &choiceLogs() {
 template<class U>
 struct ChoiceLogger {
     void log(std::size_t choice, std::size_t from, std::size_t to) const {
-        static auto& log = choiceLogs().try_emplace(
+        static auto &log = choiceLogs().try_emplace(
             typeid(U).name(),
             ChoiceLog{
                 std::vector<std::uint64_t>(U::alternative_count, 0),
@@ -123,16 +125,46 @@ public:
         logger_.log(select, from, to);
         return select;
     }
+
+    template<class RNG, class Modifier, class... Args>
+        requires UtilityModel<U, Args...> &&
+                 SubrangeSelectionStrategy<S, RNG>
+    std::size_t selectModified(
+        RNG &rng,
+        std::size_t from,
+        std::size_t to,
+        Modifier modifier,
+        const Args &... args
+    ) const {
+        constexpr auto N = U::alternative_count;
+
+        if (from >= to || to > N)
+            throw std::out_of_range("Invalid range");
+
+        std::array<float, U::output_size> buffer;
+        utility_.utilities(buffer.data(), args...);
+
+        for (std::size_t i = from; i < to; ++i)
+            buffer[i] = modifier(i, buffer[i]);
+
+        const auto selected = from + strategy_.select(
+                                  std::span<const float>{buffer.data() + from, to - from},
+                                  rng
+                              );
+
+        logger_.log(selected, from, to);
+        return selected;
+    }
 };
 
 template<class U>
 auto make_logit_choice_model(U utility = {}) {
     constexpr std::size_t N = U::alternative_count;
 
-    return ChoiceModel<U, MultinomialLogit<N>, ChoiceLogger<U>>{
+    return ChoiceModel<U, MultinomialLogit<N>, ChoiceLogger<U> >{
         std::move(utility),
         MultinomialLogit<N>{},
-        ChoiceLogger<U> {}
+        ChoiceLogger<U>{}
     };
 }
 #endif //FASTCHOICEMODEL_CHOICE_MODEL_HPP
