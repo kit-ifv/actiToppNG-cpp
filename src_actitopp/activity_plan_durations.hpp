@@ -164,7 +164,7 @@ namespace mobility {
 
         const auto category = from == to
             ? from
-            : model.select(rng, from, to, args...);
+            : model.select(rng, from, to + 1, args...);
 
         return state.get(type, category).sample(
             rng, histograms[category], min, max
