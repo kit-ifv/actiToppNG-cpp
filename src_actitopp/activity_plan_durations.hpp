@@ -305,7 +305,7 @@ namespace mobility {
                                               ? 0
                                               : minorModel.select(
                                                   functions.rng,
-                                                  0, to,
+                                                  0, to + 1,
                                                   week, budgets, activity, tour, day
                                               );
 
