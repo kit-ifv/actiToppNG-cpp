@@ -363,7 +363,8 @@ namespace mobility {
                 int start;
 
                 if (usePreferred &&
-                    functions.preferred_intersects(*preferred, bounds)) {
+                    functions.preferred_intersects(*preferred, bounds)
+                    ) {
                     // Kotlin consumes one random draw even though no
                     // histogram choice is necessary.
                     std::uniform_real_distribution<double> uniform(0.0, 1.0);

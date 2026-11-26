@@ -57,17 +57,16 @@ struct ChoiceLogger {
     }
 };
 
-template<class U, class S, class Logger>
+template<class U, class S>
 class ChoiceModel {
     [[msvc::no_unique_address]] U utility_;
     [[msvc::no_unique_address]] S strategy_;
-    [[msvc::no_unique_address]] Logger logger_;
 
 public:
-    ChoiceModel(U utility, S strategy, Logger logger)
+    ChoiceModel(U utility, S strategy)
         : utility_(std::move(utility)),
-          strategy_(std::move(strategy)),
-          logger_(std::move(logger)) {
+          strategy_(std::move(strategy)
+              ) {
     }
 
     template<class... Args>
@@ -96,7 +95,6 @@ public:
             std::span<const float, N>{buffer.data(), N},
             rng
         );
-        logger_.log(select);
         return select;
     }
 
@@ -122,7 +120,6 @@ public:
                           std::span<const float>{buffer.data() + from, to - from},
                           rng
                       );
-        logger_.log(select, from, to);
         return select;
     }
 
@@ -152,7 +149,6 @@ public:
                                   rng
                               );
 
-        logger_.log(selected, from, to);
         return selected;
     }
 };
@@ -161,10 +157,9 @@ template<class U>
 auto make_logit_choice_model(U utility = {}) {
     constexpr std::size_t N = U::alternative_count;
 
-    return ChoiceModel<U, MultinomialLogit<N>, ChoiceLogger<U> >{
+    return ChoiceModel<U, MultinomialLogit<N>>{
         std::move(utility),
-        MultinomialLogit<N>{},
-        ChoiceLogger<U>{}
+        MultinomialLogit<N>{}
     };
 }
 #endif //FASTCHOICEMODEL_CHOICE_MODEL_HPP

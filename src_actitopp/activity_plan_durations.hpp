@@ -206,13 +206,13 @@ namespace mobility {
             activity.type == ActivityType::EDUCATION;
 
         const bool sticky =
-            fixedType &&
+             fixedType &&
             functions.use_standard_duration(
                 person, week, budgets, activity, tour, day
-            ) &&
-            functions.budget_fits(
-                budgets, week, day, tour, activity, bounds
             );
+            // functions.budget_fits(
+            //     budgets, week, day, tour, activity, bounds
+            // );
         const int targetMinutes = sticky
             ? budgets.averageTimePerDay(
                 activity.type, day.index, week.tracker
