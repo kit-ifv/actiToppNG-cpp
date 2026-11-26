@@ -162,8 +162,8 @@ namespace fs = std::filesystem;
 int main() {
     constexpr std::size_t N = 1'000'000;
 
-    const unsigned workerCount =1;
-        // std::max(1u, std::thread::hardware_concurrency());
+    const unsigned workerCount =
+        std::max(1u, std::thread::hardware_concurrency());
 
     // Generate inputs outside the timed section.
     PCG32 inputRng{42};
