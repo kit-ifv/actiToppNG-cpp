@@ -72,43 +72,33 @@ private:
         }
 
 
+        const std::size_t n = utilities.size();
         float maximum = std::numeric_limits<float>::lowest();
         std::array<float, N> weights;
-        const std::size_t n = utilities.size();
-        float sum = .0f;
+
         #pragma omp simd reduction(max:maximum)
-        for (auto i = 0; i < utilities.size(); ++i) {
+        for (std::size_t i = 0; i < n; ++i) {
             maximum = std::fmax(maximum, utilities[i]);
         }
 
-
-        #pragma omp simd
-        for (auto i = 0; i < utilities.size(); ++i) {
-            weights[i] = utilities[i] - maximum;
-        }
-        #pragma omp simd
-        for (auto i = 0; i < utilities.size(); ++i) {
-            weights[i] = expf(weights[i]);
-        }
+        float sum = 0.0f;
 
         #pragma omp simd reduction(+:sum)
-        for (int i = 0; i < weights.size(); ++i) {
+        for (std::size_t i = 0; i < n; ++i) {
+            weights[i] = std::exp(utilities[i] - maximum);
             sum += weights[i];
         }
 
-        float rnd =
-        std::generate_canonical<float, 24>(rng) * sum;
-        #pragma omp simd
-        for (auto i = 0; i < utilities.size(); ++i) {
-            weights[i] = weights[i] / sum;
-        }
-        for (auto i = 0; i < utilities.size(); ++i) {
+        float rnd = std::generate_canonical<float, 24>(rng) * sum;
+
+        for (std::size_t i = 0; i < n; ++i) {
             rnd -= weights[i];
-            if (rnd < .0) {
+            if (rnd < 0.0f) {
                 return i;
             }
         }
-        return weights.size();
+
+        return n - 1;
 
 
     }
