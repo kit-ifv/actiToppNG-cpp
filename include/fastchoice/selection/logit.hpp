@@ -71,84 +71,48 @@ private:
             static_assert(Extent == N);
         }
 
-        auto max_element = std::ranges::max_element(utilities);
-        const auto max_index = std::distance(
-            utilities.begin(),
-            std::ranges::max_element(utilities)
-        );
-        const float max =
-                *max_element;
 
+        float maximum = std::numeric_limits<float>::lowest();
         std::array<float, N> weights;
-        float sum = 0.0f;
+        const std::size_t n = utilities.size();
+        float sum = .0f;
+        #pragma omp simd reduction(max:maximum)
+        for (auto i = 0; i < utilities.size(); ++i) {
+            maximum = std::fmax(maximum, utilities[i]);
+        }
 
-        for (std::size_t i = 0; i < utilities.size(); ++i) {
-            weights[i] = std::exp(utilities[i] - max);
+
+        #pragma omp simd
+        for (auto i = 0; i < utilities.size(); ++i) {
+            weights[i] = utilities[i] - maximum;
+        }
+        #pragma omp simd
+        for (auto i = 0; i < utilities.size(); ++i) {
+            weights[i] = expf(weights[i]);
+        }
+
+        #pragma omp simd reduction(+:sum)
+        for (int i = 0; i < weights.size(); ++i) {
             sum += weights[i];
         }
 
-        float threshold =
-                std::generate_canonical<float, 24>(rng) * sum;
-
-        for (std::size_t i = 0; i < utilities.size(); ++i) {
-            threshold -= weights[i];
-
-            if (threshold < 0.0f) {
+        float rnd =
+        std::generate_canonical<float, 24>(rng) * sum;
+        #pragma omp simd
+        for (auto i = 0; i < utilities.size(); ++i) {
+            weights[i] = weights[i] / sum;
+        }
+        for (auto i = 0; i < utilities.size(); ++i) {
+            rnd -= weights[i];
+            if (rnd < .0) {
                 return i;
             }
         }
+        return weights.size();
 
-        // Guard against floating-point rounding.
-        return utilities.size() - 1;
+
     }
 
-
-    template<std::size_t Extent, class RNG>
-    [[nodiscard]] std::size_t select_impl_experiment(
-        std::span<const float, Extent> utilities,
-        RNG &rng
-    ) const {
-        if constexpr (Extent == std::dynamic_extent) {
-            if (utilities.empty() || utilities.size() > N) {
-                throw std::invalid_argument("Invalid utility count");
-            }
-        } else {
-            static_assert(Extent == N);
-        }
-
-        const float max =
-                *std::ranges::max_element(utilities);
-
-        std::array<float, N> weights;
-        float sum = 0.0f;
-
-#pragma omp simd reduction(+:sum)
-        for (std::size_t i = 0; i < N; ++i) {
-            const float w = std::exp(utilities[i] - max);
-            weights[i] = w;
-            sum += w;
-        }
-        // for (std::size_t i = 0; i < utilities.size(); ++i) {
-        //     weights[i] = utilities[i] - max;
-        //     // sum += weights[i]; Calculate in a separate loopafterwards, shared state is the enemy of SIMD
-        // }
-        // vmsExp(N, weights.data(), weights.data(), VML_LA);
-        // const float sum =  cblas_sasum(N, weights.data(), 1);
-        // const float sum = std::accumulate(weights.begin(), weights.end(), .0f);
-        float threshold =
-                std::generate_canonical<float, 53>(rng) * sum;
-
-        for (std::size_t i = 0; i < utilities.size(); ++i) {
-            threshold -= weights[i];
-
-            if (threshold < 0.0f) {
-                return i;
-            }
-        }
-
-        // Guard against floating-point rounding.
-        return utilities.size() - 1;
-    }
 };
 
 #endif // FASTCHOICEMODEL_LOGIT_HPP
